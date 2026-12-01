@@ -2,7 +2,7 @@ name: Build Android app
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'dev/**']
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.KEYSTORE_B64 != '' }}
+      # Only main publishes. Other branches (dev/...) just check that the app compiles.
+      PUBLISH: ${{ secrets.KEYSTORE_B64 != '' && github.ref == 'refs/heads/main' }}
     defaults:
       run:
         shell: bash
@@ -45,8 +47,8 @@ jobs:
 
       # Without the signing key, only check that the app compiles (nothing is published),
       # so a phone never gets a build that a later update can't install over.
-      - name: Compile check (no signing key yet)
-        if: env.HAS_KEY != 'true'
+      - name: Compile check (not published)
+        if: env.PUBLISH != 'true'
         working-directory: android
         env:
           BUILD_NUM: ${{ github.run_number }}
@@ -54,10 +56,10 @@ jobs:
           set -o pipefail
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a ../build.log || { echo "Retrying once after a failed build"; sleep 20; ./gradlew assembleDebug --no-daemon --stacktrace --refresh-dependencies 2>&1 | tee -a ../build.log; }
-          echo "::warning::Compiled fine, but not published: add the KEYSTORE_B64 and KEYSTORE_PASS secrets to publish signed releases."
+          echo "::notice::Compiled fine (compile check only, nothing published)."
 
       - name: Build signed app
-        if: env.HAS_KEY == 'true'
+        if: env.PUBLISH == 'true'
         working-directory: android
         env:
           BUILD_NUM: ${{ github.run_number }}
@@ -74,7 +76,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../iron-log.apk
 
       - name: Publish release
-        if: env.HAS_KEY == 'true'
+        if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ github.run_number }}
