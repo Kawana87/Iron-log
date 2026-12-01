@@ -94,6 +94,16 @@ select,.fld input{height:46px}
 .plw{color:var(--red);font-weight:600}
 .bnr{border-color:var(--red)}
 .bnr p{margin:4px 0 10px}
+#hsheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end}
+#hsheet[hidden]{display:none}
+.exl{margin-top:4px;font-size:14px}
+.lnk.last{color:var(--mut);font-weight:500;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lnk.exn{color:var(--ink);font:400 15px Inter,sans-serif;text-align:left;min-height:28px}
+.hl .hr{border-top:1px solid var(--line);padding:10px 0}
+.hl .hd{display:flex;align-items:center;gap:8px}
+.hl .hs{font-variant-numeric:tabular-nums;margin-top:2px}
+.log.flash{border-color:var(--red);box-shadow:0 0 0 2px var(--red);transition:box-shadow .3s}
+#hsheet .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .set.wset{padding:3px 0}
 .set.wset .wv{font:600 19px/1 'Barlow Condensed',sans-serif;text-align:center;color:var(--mut);white-space:nowrap}
 .set.wset .wv small{font:500 12px Inter,sans-serif}
@@ -203,6 +213,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </header>
 <main id="main"><div class="card">Loading…</div></main>
 <div id="rest" hidden role="timer" aria-live="off"><button class="rtap" data-act="rsheet" aria-label="Open rest timer"><small>Rest</small><span id="restt">0:00</span></button><button data-act="rest" data-d="-15" aria-label="15 seconds less">−15s</button><button data-act="rest" data-d="15" aria-label="15 seconds more">+15s</button><button data-act="rest" data-d="60" aria-label="One minute more">+1m</button><button data-act="rest" data-d="0" aria-label="Stop timer">Stop</button></div>
+<div id="hsheet" hidden role="dialog" aria-modal="true" aria-labelledby="htitle"><div class="rsb" data-act="hclose"></div><div class="rsp xsp"><div class="rsh"><b id="htitle">History</b><button class="btn sm ghost" data-act="hclose">Close</button></div><div id="hbody"></div></div></div>
 <div id="xsheet" hidden role="dialog" aria-modal="true" aria-label="Swap exercise"><div class="rsb" data-act="xclose"></div><div class="rsp xsp"><div class="rsh"><b id="xtitle">Swap exercise</b><button class="btn sm ghost" data-act="xclose">Close</button></div><div id="xbody"></div></div></div>
 <div id="rsheet" hidden role="dialog" aria-modal="true" aria-label="Rest timer"><div class="rsb" data-act="rclose"></div><div class="rsp"><div class="rsh"><b>Rest timer</b><button class="btn sm ghost" data-act="rclose">Close</button></div><div id="rsbody"></div></div></div>
 <div id="toast" hidden></div>
@@ -468,6 +479,7 @@ function vToday(){let h='';
  h+=`<section class="hero"><div class="pn">${esc(pg.name)}</div><h1>${esc(d.label)}</h1><div class="sub">${esc(d.sub)}</div><div class="meter"><i style="width:${tot?dn/tot*100:0}%"></i></div><div class="mt">${dn} of ${tot} sets done</div></section>`;
  h+=d.ex.map((e,i)=>{const top=Math.max(...e.sets.map(s=>+s.w||0));
   return`<section class="card ex"><header>${e.tag?`<span class="tag">${esc(e.tag)}</span>`:''}<h3>${esc(e.name)}</h3><span class="scheme">${esc(scheme(e.sets.filter(s=>!s.x).length?e.sets.filter(s=>!s.x):e.sets))}${e.sets.some(s=>s.x)?` +${e.sets.filter(s=>s.x).length}`:''}</span></header>
+  <div class="exl">${lastLine(e)}</div>
   <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}</div>
   <div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):''}</div>
   <div id="wu${i}">${wuRows(e,i)}</div>
@@ -522,8 +534,23 @@ function vDays(){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs
 function edLay(f){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs[id];if(!pg||!ps||!pg.per)return;const l=clone(getLay(pg,ps));l.off=l.off||[];f(l);P.lay=P.lay||{};P.lay[id]=l;
  const dr=P.draft;if(dr&&dr.prog===id){if(dr.ex.some(e=>e.sets.some(s=>s.done)))toast('Saved. Today’s workout is already started, so this applies from the next session.');else P.draft=null}saveP();render()}
 function vHistory(){if(!L.length)return`<h2 class="vh">History</h2><div class="card empty"><p>No workouts logged yet. Finished sessions show up here.</p></div>`;
- return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><span>${esc(e.name)}</span><span class="num">${esc(sumSets(e.sets,l.unit))}</span></li>`).join('')}</ul>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
+ return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log${HL===l.id?' flash':''}" id="log_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><button class="lnk exn" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}">${esc(e.name)}</button><span class="num">${esc(sumSets(e.sets,l.unit))}</span></li>`).join('')}</ul>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
 
+/* ---------- per-exercise history ---------- */
+const sdate=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+/* sessions that include this exercise, newest first; tag keeps T1/T2 and main/BBB apart */
+function exLogs(name,tag){const out=[];for(const l of L)for(const x of l.ex)if(x.name===name&&(tag==null||(x.tag||'')===(tag||''))&&x.sets.some(t=>t.done))out.push({l,e:x});return out}
+function lastFor(e){const t=e.tag||'',a=exLogs(e.name,t);return a[0]||exLogs(e.name)[0]||null}
+function lastLine(e){const h=lastFor(e);if(!h)return e.sw?'<span class="mut">First time doing this one</span>':'';
+ return`<button class="lnk last" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}" aria-label="Last time: ${esc(sumSets(h.e.sets,h.l.unit))} on ${sdate(h.l.ts)}. Open history">Last: ${esc(sumSets(h.e.sets,h.l.unit))} · ${sdate(h.l.ts)}</button>`}
+const HS={n:'',t:''};let HL=null;
+function hDraw(){const all=exLogs(HS.n),u=P.unit,bar=BARL.has((all[0]&&all[0].e.lift)||'')||!!(XL[HS.n]&&XL[HS.n].bar)||['Squat','Bench press','Deadlift','Overhead press','Power clean'].includes(HS.n);
+ let heavy=null,best=0;for(const{l,e:x}of all)for(const t of x.sets){if(!t.done||!(+t.w>0))continue;const w=Math.round(cv(+t.w,l.unit)*10)/10;if(!heavy||w>heavy.w||(w===heavy.w&&+t.reps>heavy.r))heavy={w,r:+t.reps,ts:l.ts};if(+t.reps>0&&+t.reps<=12)best=Math.max(best,e1(w,+t.reps))}
+ const sess=new Set(all.map(a=>a.l.id)).size,shown=all.slice(0,25);
+ $('#htitle').textContent=HS.n;
+ $('#hbody').innerHTML=all.length?`<div class="stats"><div class="stat"><b>${heavy?`${n2(heavy.w)}×${heavy.r}`:'BW'}</b><span>Heaviest set${heavy?` (${u})`:''}</span></div>${bar&&best?`<div class="stat"><b>${Math.round(best)}</b><span>Best est. 1RM (${u})</span></div>`:''}<div class="stat"><b>${sess}</b><span>Session${sess>1?'s':''}</span></div></div>
+  <div class="hl">${shown.map(({l,e:x})=>`<div class="hr"><div class="hd"><b>${date(l.ts)}</b>${x.tag?` <span class="tag">${esc(x.tag)}</span>`:''}</div><div class="mut">${esc(l.progName)} · ${esc(l.label)}</div><div class="hs">${esc(sumSets(x.sets,l.unit))}</div>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}<button class="lnk" data-act="hopen" data-id="${esc(l.id)}">Open session</button></div>`).join('')}</div>
+  ${all.length>shown.length?`<p class="mut">Showing the last ${shown.length} of ${all.length}. The Progress tab charts all of them.</p>`:''}`:`<p class="mut">No sessions with ${esc(HS.n)} yet. Once you log one, it shows up here.</p>`}
 let PTS=[];
 function vProgress(){const lifts=[...new Set(L.flatMap(l=>l.ex.map(e=>e.lift).filter(Boolean)))];
  if(!lifts.length){PTS=[];return`<h2 class="vh">Progress</h2><div class="card empty"><p>Log a few workouts and your estimated 1RM for each lift will be charted here.</p></div>`}
@@ -574,11 +601,11 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
 
 const VIEWS={days:vDays,today:vToday,programs:vPrograms,history:vHistory,progress:vProgress,plates:vPlates,prefs:vPrefs};
 const curView=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
-function render(){const v=curView();$('#main').innerHTML=VIEWS[v]();document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='days'?'programs':v)));
+function render(){const v=curView();$('#main').innerHTML=VIEWS[v]();if(v==='history'&&HL){const id=HL;setTimeout(()=>{const el=document.getElementById('log_'+id);if(el)el.scrollIntoView({block:'center'});setTimeout(()=>{if(HL===id){HL=null;if(el)el.classList.remove('flash')}},2400)},60)}document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='days'?'programs':v)));
  if(RO){RO.disconnect();RO=null}if(v==='progress'&&$('#chart')){RO=new ResizeObserver(drawChart);RO.observe($('#chart'))}}
 function safeRender(){const a=document.activeElement;if(a&&a.matches&&a.matches('main input,main textarea,main select')){PEND=true;return}render()}
 document.addEventListener('focusout',()=>{if(!PEND)return;setTimeout(()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('main input,main textarea,main select'))return;PEND=false;render()},0)});
-window.addEventListener('hashchange',()=>{FIN=false;DEL=null;RST=false;EDL=null;if(location.hash!=='#days')LAYP=null;$('#xsheet').hidden=true;render();scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{FIN=false;DEL=null;RST=false;EDL=null;if(location.hash!=='#days')LAYP=null;$('#xsheet').hidden=true;$('#hsheet').hidden=true;render();scrollTo(0,0)});
 
 /* ---------- rest timer ---------- */
 const RT={end:0,pause:0,set:0,iv:0,ac:null,k:''};
@@ -654,6 +681,9 @@ const ACT={
  async edSave(){const i=EDL?L.findIndex(x=>x.id===EDL.id):-1;if(i<0){EDL=null;render();return}L[i]=EDL;EDL=null;saveLocal();render();toast('Workout updated');await putLog(L[i])},delNo(){DEL=null;render()},
  async delYes(b){DEL=null;const l=L.find(x=>x.id===b.dataset.id),rw=canRewind(l);if(rw){P.progs[l.prog]=l.prev;if(P.draft&&P.draft.prog===l.prog)P.draft=null;saveP()}await delLog(b.dataset.id);render();if(rw)toast('Deleted, and the program is back to that session')},
  lift(b){PL=b.dataset.k;render()},
+ xhist(b){HS.n=b.dataset.n;HS.t=b.dataset.t||'';$('#hsheet').hidden=false;hDraw();$('#hsheet .rsp').scrollTop=0;const c=$('#hsheet .rsh .btn');if(c)c.focus()},
+ hclose(){$('#hsheet').hidden=true},
+ hopen(b){HL=b.dataset.id;$('#hsheet').hidden=true;if(curView()==='history')render();else location.hash='#history'},
  xopen(b){XS.i=+b.dataset.e;XS.q='';const e=P.draft&&P.draft.ex[XS.i];XS.scope=e&&e.sw&&!e.once?'perm':'today';$('#xsheet').hidden=false;xDraw();$('#xsheet .rsp').scrollTop=0},
  xclose(){$('#xsheet').hidden=true},
  xscope(b){XS.scope=b.dataset.s;xDraw()},
@@ -735,11 +765,11 @@ function banners(){let h='';const hasUpd=/^\d/.test(APP_VERSION)&&UPD.tag&&newer
  if(NATIVE&&L.length>=3&&age>7*864e5&&P.bkSnooze!==new Date().toDateString())h+=`<div class="card bnr"><b>Back up your workouts</b><p class="mut">${P.lastBk?`Your last backup was ${Math.floor(age/864e5)} days ago.`:'You haven’t saved a backup yet.'} Everything lives on this phone, so losing it or uninstalling the app would erase your history.</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-act="bkSave">Save backup</button><button class="btn sm ghost" data-act="bkLater">Not today</button></div></div>`;
  return h}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.in!=='impf'||!t.files||!t.files[0])return;const f=t.files[0],rd=new FileReader();rd.onload=()=>{const a=$('#impt');if(a){a.value=String(rd.result||'');ACT.imp()}};rd.onerror=()=>toast('That file couldn’t be read');rd.readAsText(f)});
-if(APPP){APPP.addListener('backButton',()=>{if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
+if(APPP){APPP.addListener('backButton',()=>{if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
  APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false)}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
 render();setSync('local');tickRest();connect();
-document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('#xsheet').hidden)ACT.xclose();else if(!$('#rsheet').hidden)ACT.rclose()});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('#hsheet').hidden)ACT.hclose();else if(!$('#xsheet').hidden)ACT.xclose();else if(!$('#rsheet').hidden)ACT.rclose()});
 })();
 </script>
 </body>
