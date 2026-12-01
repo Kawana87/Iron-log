@@ -94,6 +94,14 @@ select,.fld input{height:46px}
 .plw{color:var(--red);font-weight:600}
 .bnr{border-color:var(--red)}
 .bnr p{margin:4px 0 10px}
+.hcsteps{margin:8px 0 10px;padding-left:20px}
+.hcsteps li{margin:4px 0}
+.bwrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.bwrow input{width:100%;height:48px;font:600 22px 'Barlow Condensed',sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 36px 0 12px}
+.bwl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.bwl li small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.bwl{list-style:none;padding:0;margin:8px 0 0}
+.hcst{font-weight:600;margin:8px 0 0}
 #hsheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end}
 #hsheet[hidden]{display:none}
 .exl{margin-top:4px;font-size:14px}
@@ -236,6 +244,12 @@ const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 /* ---------- state ---------- */
 const defaults=()=>({v:1,unit:'lb',round:5,bar:45,rest:180,active:null,progs:{},mem:{},draft:null,dr:{},wu:{on:true,rest:60,steps:[{p:0,r:5},{p:0,r:5},{p:40,r:5},{p:60,r:3},{p:80,r:2}]},pcw:0,inv:{lb:{55:0,45:8,35:1,25:1,10:2,5:1,2.5:1,1.25:0},kg:{25:8,20:1,15:1,10:1,5:1,2.5:1,2:0,1.5:0,1.25:1,1:0,0.5:0}}});
 let P=defaults(),L=[];
+let W=[];try{W=JSON.parse(localStorage.getItem('ironlog.w')||'[]');if(!Array.isArray(W))W=[]}catch(e){W=[]}
+function saveW(){try{localStorage.setItem('ironlog.w',JSON.stringify(W))}catch(e){}}
+/* add weigh-ins, skipping repeats (same record, or the same weigh-in arriving via two apps) */
+function mergeW(list){let n=0;for(const x of list||[]){if(!x||!x.id||!(+x.kg>0)||!isFinite(+x.ts))continue;const kg=+x.kg,ts=+x.ts;
+ if(W.some(w=>w.id===x.id||(Math.abs(w.ts-ts)<3*60000&&Math.abs(w.kg-kg)<0.06)))continue;W.push({id:String(x.id),ts,kg:Math.round(kg*1000)/1000,src:String(x.src||'')});n++}
+ if(n){W.sort((a,b)=>b.ts-a.ts);saveW()}return n}
 try{const s=localStorage.getItem('ironlog.p');if(s)P={...defaults(),...JSON.parse(s)};const l=localStorage.getItem('ironlog.l');if(l)L=JSON.parse(l)}catch(e){}
 
 const incUp=()=>P.unit==='lb'?5:2.5, incLow=()=>P.unit==='lb'?10:5;
@@ -552,25 +566,41 @@ function hDraw(){const all=exLogs(HS.n),u=P.unit,bar=BARL.has((all[0]&&all[0].e.
   <div class="hl">${shown.map(({l,e:x})=>`<div class="hr"><div class="hd"><b>${date(l.ts)}</b>${x.tag?` <span class="tag">${esc(x.tag)}</span>`:''}</div><div class="mut">${esc(l.progName)} · ${esc(l.label)}</div><div class="hs">${esc(sumSets(x.sets,l.unit))}</div>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}<button class="lnk" data-act="hopen" data-id="${esc(l.id)}">Open session</button></div>`).join('')}</div>
   ${all.length>shown.length?`<p class="mut">Showing the last ${shown.length} of ${all.length}. The Progress tab charts all of them.</p>`:''}`:`<p class="mut">No sessions with ${esc(HS.n)} yet. Once you log one, it shows up here.</p>`}
 let PTS=[];
+const isApp=()=>{try{return!!NATIVE}catch(e){return false}};
+const kgU=kg=>P.unit==='kg'?kg:kg*2.20462,f1=v=>(Math.round(v*10)/10).toFixed(1);
+const SRCN={'com.etekcity.vesyncplatform':'VeSync','com.sec.android.app.shealth':'Samsung Health','com.google.android.apps.fitness':'Google Fit','com.fitbit.FitbitMobile':'Fitbit','com.myfitnesspal.android':'MyFitnessPal','manual':'Logged by hand'};
+const srcName=s=>SRCN[s]||(s?s.split('.').slice(-1)[0]:'Logged by hand');
+function vBody(chips){const u=P.unit,list=W.slice(),now=Date.now();
+ const day={};for(const w of list.slice().reverse()){const k=new Date(w.ts).toDateString();day[k]=w}PTS=Object.values(day).sort((a,b)=>a.ts-b.ts).map(w=>({t:w.ts,v:kgU(w.kg)}));
+ const last=list[0],wk=list.filter(w=>now-w.ts<=7*864e5),avg=wk.length?wk.reduce((a,w)=>a+kgU(w.kg),0)/wk.length:0;
+ const old=list.filter(w=>now-w.ts>=28*864e5)[0]||list[list.length-1],chg=last&&old&&old!==last?kgU(last.kg)-kgU(old.kg):null;
+ return`<h2 class="vh">Progress</h2>${chips}
+ <div class="stats"><div class="stat"><b>${last?f1(kgU(last.kg)):'–'}</b><span>Latest (${u})${last?' · '+sdate(last.ts):''}</span></div><div class="stat"><b>${avg?f1(avg):'–'}</b><span>7-day average</span></div><div class="stat"><b>${chg==null?'–':(chg>=0?'+':'')+f1(chg)}</b><span>${chg==null?'Change':'Change since '+sdate(old.ts)}</span></div><div class="stat"><b>${list.length}</b><span>Weigh-ins</span></div></div>
+ <div class="card"><b>Bodyweight over time</b><div class="mut">Last weigh-in of each day</div><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Bodyweight chart"></svg></div></div>
+ <div class="card"><b>Log your weight</b><div class="bwrow"><span class="wu"><input id="bwin" inputmode="decimal" placeholder="${last?f1(kgU(last.kg)):'0'}" aria-label="Your weight in ${u}"><em>${u}</em></span><button class="btn pri" data-act="bwadd">Save</button></div>
+ <p class="mut" style="margin:8px 0 0">${isApp()?(P.hc?'Weigh-ins from your smart scale come in automatically through Health Connect.':'Have a VeSync smart scale? Connect it in Settings → Smart scale and weigh-ins come in on their own.'):'Weigh-ins you log here are saved on this device.'}</p></div>
+ ${list.length?`<div class="card"><b>Recent weigh-ins</b><ul class="bwl">${list.slice(0,15).map(w=>`<li><span><b>${f1(kgU(w.kg))} ${u}</b><small>${date(w.ts)} · ${new Date(w.ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})} · ${esc(srcName(w.src))}</small></span>${w.src==='manual'?`<button class="btn sm ghost" data-act="bwdel" data-id="${esc(w.id)}" aria-label="Delete this weigh-in">Delete</button>`:''}</li>`).join('')}</ul></div>`:''}`}
 function vProgress(){const lifts=[...new Set(L.flatMap(l=>l.ex.map(e=>e.lift).filter(Boolean)))];
- if(!lifts.length){PTS=[];return`<h2 class="vh">Progress</h2><div class="card empty"><p>Log a few workouts and your estimated 1RM for each lift will be charted here.</p></div>`}
- if(!lifts.includes(PL))PL=lifts.includes('squat')?'squat':lifts[0];
+ const bwChip=`<button class="${PL==='bw'?'on':''}" data-act="lift" data-k="bw">Bodyweight</button>`;
+ if(PL==='bw'||(!lifts.length&&W.length)){PL='bw';return vBody(`<div class="chips">${bwChip}${lifts.map(k=>`<button data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>`)}
+ if(!lifts.length){PTS=[];return`<h2 class="vh">Progress</h2><div class="chips">${bwChip}</div><div class="card empty"><p>Log a few workouts and your estimated 1RM for each lift will be charted here.</p></div>`}
+ if(PL!=='bw'&&!lifts.includes(PL))PL=lifts.includes('squat')?'squat':lifts[0];
  const BB=BARL.has(PL),fn=BB?bestE1:topW;let run=0;
  PTS=L.slice().reverse().map(l=>({t:l.ts,v:fn(l,PL)})).filter(p=>{if(!(p.v>0))return false;const k=!BB||p.v>=run*.9;run=Math.max(run,p.v);return k});
  let heavy=null;for(const l of L)for(const e of l.ex)if(e.lift===PL)for(const s of e.sets){const w=Math.round(cv(+s.w,l.unit)*10)/10;if(s.done&&w>0&&(!heavy||w>heavy.w||(w===heavy.w&&+s.reps>heavy.reps)))heavy={w,reps:+s.reps}}
  const best=PTS.length?Math.max(...PTS.map(p=>p.v)):0,last=PTS.length?PTS[PTS.length-1].v:0,first=PTS.length?PTS[0].v:0,sess=L.filter(l=>l.ex.some(e=>e.lift===PL)).length;
- return`<h2 class="vh">Progress</h2><div class="chips">${lifts.map(k=>`<button class="${k===PL?'on':''}" data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>
+ return`<h2 class="vh">Progress</h2><div class="chips">${bwChip}${lifts.map(k=>`<button class="${k===PL?'on':''}" data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>
  <div class="stats"><div class="stat"><b>${best?Math.round(best):'–'}</b><span>${BB?'Best est. 1RM':'Best weight'} (${P.unit})</span></div><div class="stat"><b>${last?Math.round(last):'–'}</b><span>${BB?'Latest est. 1RM':'Latest top weight'}</span></div><div class="stat"><b>${heavy?`${n2(heavy.w)}×${heavy.reps}`:'–'}</b><span>Heaviest set</span></div><div class="stat"><b>${PTS.length>1?(last-first>=0?'+':'')+Math.round(last-first):sess}</b><span>${PTS.length>1?'Change since first log':'Sessions'}</span></div></div>
  <div class="card"><b>${BB?'Estimated 1RM':'Top weight'} over time</b><div class="mut">${BB?'Best set each session (Epley, sets of 12 reps or fewer). Light, recovery and deload days are left out.':'Heaviest set each session'}</div><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Estimated 1RM chart"></svg></div></div>`}
 let RO=null;
 function drawChart(){const s=$('#chart');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
  if(PTS.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="fill:var(--mut);font:14px Inter,sans-serif">Log at least two sessions to see a trend</text>`;return}
- const pl=40,pr=14,pt=14,pb=26,vs=PTS.map(p=>p.v),lo0=Math.min(...vs),hi0=Math.max(...vs),pad=Math.max(5,(hi0-lo0)*.15),lo=lo0-pad,hi=hi0+pad;
+ const pl=44,pr=14,pt=14,pb=26,vs=PTS.map(p=>p.v),lo0=Math.min(...vs),hi0=Math.max(...vs),pad=Math.max(PL==='bw'?1:5,(hi0-lo0)*.15),lo=lo0-pad,hi=hi0+pad;
  const t0=PTS[0].t,t1=PTS[PTS.length-1].t||t0+1,X=t=>pl+(t1===t0?0:(t-t0)/(t1-t0))*(W-pl-pr),Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3))),tk=[];const sp=[1,2,5,10].map(m=>m*step).find(x=>(hi-lo)/x<=5)||step*10;for(let v=Math.ceil(lo/sp)*sp;v<=hi;v+=sp)tk.push(v);
  const path=PTS.map((p,i)=>`${i?'L':'M'}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
  const md=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
- s.innerHTML=tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" style="fill:var(--mut);font:12px Inter,sans-serif">${Math.round(v)}</text>`).join('')
+ s.innerHTML=tk.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" style="fill:var(--mut);font:12px Inter,sans-serif">${sp<1?v.toFixed(1):Math.round(v)}</text>`).join('')
  +`<path d="${path}" fill="none" style="stroke:var(--red)" stroke-width="2.5" stroke-linejoin="round"/>`
  +(PTS.length<=60?PTS.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3.5" style="fill:var(--card);stroke:var(--red)" stroke-width="2"/>`).join(''):'')
  +`<text x="${pl}" y="${H-6}" style="fill:var(--mut);font:12px Inter,sans-serif">${md(t0)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" style="fill:var(--mut);font:12px Inter,sans-serif">${md(t1)}</text>`}
@@ -590,6 +620,7 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
  <label class="fld"><span>Bar weight (for the plate breakdown)</span><span class="wu"><input inputmode="decimal" data-in="pref" data-k="bar" value="${n2(P.bar)}"><em>${P.unit}</em></span></label>
  <label class="fld"><span>Rest timer</span><span class="wu"><input inputmode="numeric" data-in="pref" data-k="rest" value="${P.rest}"><em>sec</em></span></label>
  <p class="mut">Switching units converts your program numbers to the new unit.</p></div>
+ ${hcCard()}
  ${wuCard()}
  ${pg&&ps?`<div class="card"><b>${esc(pg.name)}: your numbers</b><p class="mut" style="margin:4px 0 0">These drive every set. Change them if a weight is off; today’s session updates if you haven’t started it.</p>
  ${pg.fields(ps).map(f=>`<label class="fld"><span>${esc(f.label)}</span><span class="wu"><input inputmode="decimal" data-in="pw" data-k="${f.k}" value="${n2(ps.w[f.k]||0)}"><em>${P.unit}</em></span></label>`).join('')}
@@ -681,6 +712,8 @@ const ACT={
  async edSave(){const i=EDL?L.findIndex(x=>x.id===EDL.id):-1;if(i<0){EDL=null;render();return}L[i]=EDL;EDL=null;saveLocal();render();toast('Workout updated');await putLog(L[i])},delNo(){DEL=null;render()},
  async delYes(b){DEL=null;const l=L.find(x=>x.id===b.dataset.id),rw=canRewind(l);if(rw){P.progs[l.prog]=l.prev;if(P.draft&&P.draft.prog===l.prog)P.draft=null;saveP()}await delLog(b.dataset.id);render();if(rw)toast('Deleted, and the program is back to that session')},
  lift(b){PL=b.dataset.k;render()},
+ bwadd(){const el=$('#bwin'),n=parseFloat(el&&el.value);const kg=P.unit==='kg'?n:n/2.20462;if(!(kg>20&&kg<400)){toast('Enter your weight in '+P.unit);if(el)el.focus();return}mergeW([{id:'m'+Date.now(),ts:Date.now(),kg,src:'manual'}]);render();toast('Weight saved')},
+ bwdel(b){W=W.filter(w=>w.id!==b.dataset.id);saveW();render()},
  xhist(b){HS.n=b.dataset.n;HS.t=b.dataset.t||'';$('#hsheet').hidden=false;hDraw();$('#hsheet .rsp').scrollTop=0;const c=$('#hsheet .rsh .btn');if(c)c.focus()},
  hclose(){$('#hsheet').hidden=true},
  hopen(b){HL=b.dataset.id;$('#hsheet').hidden=true;if(curView()==='history')render();else location.hash='#history'},
@@ -707,7 +740,7 @@ const ACT={
  invReset(){P.inv=P.inv||{};P.inv[P.unit]=defaults().inv[P.unit];saveP();render();toast('Plates reset')},
  reset(){RST=true;render()},resetNo(){RST=false;render()},
  resetYes(){delete P.progs[P.active];P.active=null;P.draft=null;RST=false;saveP();location.hash='#programs'},
- copy(){const txt=JSON.stringify({app:'ironlog',profile:P,logs:L});try{navigator.clipboard.writeText(txt).then(()=>{toast('Backup copied. Paste it somewhere safe.');P.lastBk=Date.now();saveP()},()=>showRaw(txt))}catch(e){showRaw(txt)}},
+ copy(){const txt=JSON.stringify({app:'ironlog',profile:P,logs:L,weights:W});try{navigator.clipboard.writeText(txt).then(()=>{toast('Backup copied. Paste it somewhere safe.');P.lastBk=Date.now();saveP()},()=>showRaw(txt))}catch(e){showRaw(txt)}},
  bkSave(){saveBackup()},
  bkLater(){P.bkSnooze=new Date().toDateString();saveP();render()},
  upd(){checkUpdate(true)},
@@ -715,7 +748,7 @@ const ACT={
  async imp(){let o;try{o=JSON.parse($('#impt').value)}catch(e){toast('That backup couldn’t be read');return}
   if(!o||!o.profile){toast('That doesn’t look like an Iron Log backup');return}
   P={...defaults(),...o.profile};const ids=new Set(L.map(l=>l.id)),add=(o.logs||[]).filter(l=>l&&l.id&&!ids.has(l.id));
-  saveP();for(const l of add){const{id,...b}=l;L.push(l);if(logCol){try{await logCol.doc(id).set(b)}catch(e){}}}L.sort((a,b)=>b.ts-a.ts);saveLocal();toast(`Restored, with ${add.length} workouts added`);render()}
+  saveP();for(const l of add){const{id,...b}=l;L.push(l);if(logCol){try{await logCol.doc(id).set(b)}catch(e){}}}L.sort((a,b)=>b.ts-a.ts);saveLocal();const nw=mergeW(o.weights||[]);toast(`Restored, with ${add.length} workouts${nw?` and ${nw} weigh-ins`:''} added`);render()}
 };
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){ev.preventDefault();ACT[b.dataset.act](b)}});
@@ -746,10 +779,29 @@ async function nAsk(){if(!LNO)return false;if(notifOK!==null)return notifOK;try{
 /* rest alarm as a real notification, so it rings with the phone locked */
 async function nRest(){if(!LNO)return;const my=++nSeq;try{await LNO.cancel({notifications:[{id:1}]})}catch(e){}if(!RT.end||my!==nSeq)return;if(!(await nAsk())||my!==nSeq||!RT.end)return;
  try{await LNO.schedule({notifications:[{id:1,title:'Rest’s up',body:'Time for your next set.',channelId:'rest',schedule:{at:new Date(RT.end),allowWhileIdle:true}}]})}catch(e){}}
-async function saveBackup(){const txt=JSON.stringify({app:'ironlog',v:APP_VERSION,profile:P,logs:L}),name=`IronLog-backup-${new Date().toISOString().slice(0,10)}.json`;
+async function saveBackup(){const txt=JSON.stringify({app:'ironlog',v:APP_VERSION,profile:P,logs:L,weights:W}),name=`IronLog-backup-${new Date().toISOString().slice(0,10)}.json`;
  const done=()=>{P.lastBk=Date.now();P.bkSnooze='';saveP();render();toast('Backup saved')};
  if(FSY&&SHR){try{const r=await FSY.writeFile({path:name,data:txt,directory:'CACHE',encoding:'utf8'});await SHR.share({title:'Iron Log backup',files:[r.uri],dialogTitle:'Save your Iron Log backup'});done()}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))toast('Couldn’t save the file. Try Copy backup as text instead.')}return}
  try{const b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}catch(e){ACT.copy()}}
+/* smart scale: weigh-ins arrive through Health Connect (VeSync writes them there) */
+const HWP=NATIVE?NP('HealthWeight'):null;let HCS=null,hcBusy=false;
+async function hcRefresh(){if(!HWP)return null;try{HCS=await HWP.status()}catch(e){HCS={available:false,error:String(e&&e.message||e)}}return HCS}
+async function hcSync(manual){if(!HWP||hcBusy)return;hcBusy=true;const m=()=>manual&&$('#hcmsg');const say=x=>{const el=m();if(el)el.textContent=x};say('Syncing…');
+ try{const st=await hcRefresh();if(!st||!st.available){say(st&&st.needsUpdate?'Health Connect needs an update first.':'Health Connect isn’t available on this phone.');return}
+  if(!st.granted){if(P.hc){P.hc=false;saveP()}say('Iron Log doesn’t have permission to read your weight yet. Tap Connect.');return}
+  const since=Math.max(0,(+P.hcSince||0)-3*864e5),r=await HWP.readWeights({since}),n=mergeW((r.records||[]).map(x=>({id:'hc:'+x.id,ts:+x.ts,kg:+x.kg,src:x.src||''})));
+  P.hc=true;P.hcSince=Date.now();P.hcLast=Date.now();saveP();say(n?`Added ${n} weigh-in${n>1?'s':''}.`:'Up to date. No new weigh-ins.');
+  if(n&&!manual&&curView()==='progress')safeRender();if(manual&&curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard();say(n?`Added ${n} weigh-in${n>1?'s':''}.`:'Up to date. No new weigh-ins.')}}
+ catch(e){say('Couldn’t read from Health Connect: '+(e&&e.message||e))}finally{hcBusy=false}}
+function hcCard(){if(!HWP)return'';const st=HCS,ok=st&&st.available,con=ok&&st.granted,n=W.filter(w=>w.src!=='manual').length;
+ return`<div class="card" id="hccard"><b>Smart scale</b><p class="mut" style="margin:4px 0 0">Weigh-ins from your VeSync scale come into Iron Log through Health Connect, Android’s health data hub. Iron Log only reads your weight; it never writes anything.</p>
+ <p class="hcst">${!st?'Checking Health Connect…':!ok?(st.needsUpdate?'Health Connect needs an update.':'Health Connect isn’t available on this phone.'):con?`Connected${P.hcLast?' · last synced '+sdate(P.hcLast)+' '+new Date(P.hcLast).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):''} · ${n} weigh-in${n===1?'':'s'} from your scale`:'Not connected yet.'}</p>
+ ${con?'':`<ol class="mut hcsteps"><li>In the <b>VeSync</b> app, open <b>Third-Party Services</b>, choose <b>Health Connect</b>, and allow <b>Weight</b>.</li><li>Tap <b>Connect</b> below and allow Iron Log to read <b>Weight</b>.</li></ol>`}
+ <div class="acts">${!st||ok?(con?`<button class="btn pri" data-act="hcsync">Sync now</button>`:`<button class="btn pri" data-act="hcconnect">Connect</button>`):(st.needsUpdate?`<button class="btn pri" data-act="hcstore">Update Health Connect</button>`:'')}${ok?`<button class="btn" data-act="hcopen">Open Health Connect</button>`:''}</div>
+ <p class="mut" id="hcmsg" style="margin:8px 0 0" aria-live="polite"></p>${con?'<p class="mut" style="margin:4px 0 0">It also syncs on its own each time you open Iron Log. Health Connect usually shares up to 30 days of past weigh-ins when you first connect.</p>':''}</div>`}
+Object.assign(ACT,{async hcconnect(){if(!HWP)return;const st=await hcRefresh();if(!st||!st.available){if(st&&st.needsUpdate)try{await HWP.openStore()}catch(e){}else toast('Health Connect isn’t available on this phone');render();return}
+  try{const r=await HWP.requestPermission();await hcRefresh();if(r&&r.granted||HCS&&HCS.granted){P.hc=true;saveP();render();await hcSync(true)}else{render();toast('Iron Log needs permission to read Weight. Tap Connect to try again.')}}catch(e){toast('Couldn’t open Health Connect: '+(e&&e.message||e))}},
+ hcsync(){hcSync(true)},async hcopen(){try{await HWP.openSettings()}catch(e){toast('Couldn’t open Health Connect')}},async hcstore(){try{await HWP.openStore()}catch(e){toast('Couldn’t open the Play Store')}}});
 /* updates: the app checks GitHub for a newer build */
 let UPD={t:0,tag:'',later:''};try{UPD={...UPD,...JSON.parse(localStorage.getItem('ironlog.upd')||'{}')}}catch(e){}
 const vnum=v=>String(v||'').replace(/^v/,'').split('.').map(x=>parseInt(x,10)||0),newer=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
@@ -766,8 +818,9 @@ function banners(){let h='';const hasUpd=/^\d/.test(APP_VERSION)&&UPD.tag&&newer
  return h}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.in!=='impf'||!t.files||!t.files[0])return;const f=t.files[0],rd=new FileReader();rd.onload=()=>{const a=$('#impt');if(a){a.value=String(rd.result||'');ACT.imp()}};rd.onerror=()=>toast('That file couldn’t be read');rd.readAsText(f)});
 if(APPP){APPP.addListener('backButton',()=>{if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
- APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false)}})}
+ APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false);if(P.hc&&Date.now()-(+P.hcLast||0)>5*60000)hcSync(false);else if(curView()==='prefs')hcRefresh().then(()=>{const c=$('#hccard');if(c)c.outerHTML=hcCard()})}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
+if(HWP)setTimeout(()=>{if(P.hc)hcSync(false);else hcRefresh().then(()=>{if(curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard()}})},900);
 render();setSync('local');tickRest();connect();
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('#hsheet').hidden)ACT.hclose();else if(!$('#xsheet').hidden)ACT.xclose();else if(!$('#rsheet').hidden)ACT.rclose()});
 })();
