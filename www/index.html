@@ -96,6 +96,20 @@ select,.fld input{height:46px}
 .bnr p{margin:4px 0 10px}
 .hcsteps{margin:8px 0 10px;padding-left:20px}
 .hcsteps li{margin:4px 0}
+.fail{margin-top:8px}
+.fail .chips{margin:6px 0 0}
+.fail .chips button{min-height:36px;padding:0 12px}
+.chips.feel button{min-height:40px}
+.addx{width:100%;border-style:dashed}
+.coachn{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.coachn ul{margin-top:4px}
+.coachn li{padding:3px 0}
+.citem .ck{display:inline-block;font:600 12px Inter,sans-serif;text-transform:none;color:var(--mut);margin-bottom:4px}
+.citem.warn{border-left:4px solid var(--red)}
+.citem.good{border-left:4px solid #2f9e5b}
+.citem.tip{border-left:4px solid var(--mut)}
+.citem .ct{display:block;font:700 22px/1.15 'Barlow Condensed',sans-serif}
+.citem p{margin:6px 0}
 .bwrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
 .bwrow input{width:100%;height:48px;font:600 22px 'Barlow Condensed',sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 36px 0 12px}
 .bwl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
@@ -372,7 +386,8 @@ function swapEx(e,n,r,once){const it=XL[n]||{of:{}},base=e.lift,w0=e.sets.map(s=
 /* custom day layouts: P.lay[program] = {days:[[{d:home day,s:slot}]], off:[...removed]} */
 function defLay(pg,ps){return{days:pg.days.map((_,d)=>((pg.session({...ps,idx:d})||{ex:[]}).ex).map(e=>({d,s:e.slot}))),off:[]}}
 function getLay(pg,ps){const l=P.lay&&P.lay[pg.id];return l&&Array.isArray(l.days)&&l.days.length===pg.days.length?l:defLay(pg,ps)}
-function build(pg,ps){const s0=build0(pg,ps),m=P.swp&&P.swp[pg.id];if(!s0||!m)return s0;return{...s0,ex:s0.ex.map(x=>m[x.key]?swapEx(x,m[x.key].n,m[x.key].r,0):x)}}
+function build(pg,ps){let s0=build0(pg,ps);if(!s0)return s0;const m=P.swp&&P.swp[pg.id];if(m)s0={...s0,ex:s0.ex.map(x=>m[x.key]?swapEx(x,m[x.key].n,m[x.key].r,0):x)};
+ const day=pg.per?ps.idx%pg.per:0,ad=((P.addx&&P.addx[pg.id])||{})[day]||[];if(ad.length)s0={...s0,ex:[...s0.ex,...ad.filter(a=>!s0.ex.some(x=>x.name===a.n)).map(a=>addEx(a.n,day,1))]};return s0}
 function build0(pg,ps){const base=pg.session(ps);if(!base)return null;if(!pg.per)return base;const d=ps.idx%pg.per,home=base.ex.map(e=>({...e,od:d}));
  const l=P.lay&&P.lay[pg.id];if(!l||!Array.isArray(l.days)||l.days.length!==pg.days.length)return{...base,ex:home};
  const cache={[d]:home},get=od=>cache[od]||(cache[od]=((pg.session({...ps,idx:ps.idx-d+od})||{ex:[]}).ex).map(e=>({...e,od})));
@@ -483,7 +498,7 @@ function getDraft(){const pg=PG[P.active],ps=P.progs[P.active];if(!pg||!ps)retur
  refreshWU(P.draft);return P.draft}
 
 function vToday(){let h='';
- if(SUM)h+=`<div class="card sum"><div class="sumh"><b>Workout saved</b><button class="btn sm ghost" data-act="dismiss">Close</button></div>${SUM.prs.length?`<p class="prs">${SUM.prs.map(esc).join('<br>')}</p>`:''}<ul>${SUM.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`;
+ if(SUM)h+=`<div class="card sum"><div class="sumh"><b>Workout saved</b><button class="btn sm ghost" data-act="dismiss">Close</button></div>${SUM.prs.length?`<p class="prs">${SUM.prs.map(esc).join('<br>')}</p>`:''}<ul>${SUM.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${SUM.coach&&SUM.coach.length?`<div class="coachn"><b>Coach</b><ul>${SUM.coach.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}<button class="lnk" data-act="coach">Coach review</button></div>`;
  h+=banners();
  if(!P.active||!PG[P.active])return h+`<div class="card empty"><h2>No program running</h2><p>Pick a built-in program and enter your numbers. Every set’s weight is worked out for you, and it progresses as you log.</p><a class="btn pri" href="#programs">Choose a program</a></div>`;
  const pg=PG[P.active],d=getDraft();
@@ -494,13 +509,16 @@ function vToday(){let h='';
  h+=d.ex.map((e,i)=>{const top=Math.max(...e.sets.map(s=>+s.w||0));
   return`<section class="card ex"><header>${e.tag?`<span class="tag">${esc(e.tag)}</span>`:''}<h3>${esc(e.name)}</h3><span class="scheme">${esc(scheme(e.sets.filter(s=>!s.x).length?e.sets.filter(s=>!s.x):e.sets))}${e.sets.some(s=>s.x)?` +${e.sets.filter(s=>s.x).length}`:''}</span></header>
   <div class="exl">${lastLine(e)}</div>
-  <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}</div>
+  <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.added?(e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xrem" data-e="${i}">Remove${e.perm?' from this day':''}</button>`):e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}</div>
   <div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):''}</div>
   <div id="wu${i}">${wuRows(e,i)}</div>
   ${e.sets.map((s,j)=>{const est=s.a&&s.done&&+s.reps>0&&+s.w>0?`<b>e1RM ${Math.round(e1(+s.w,+s.reps))}</b>`:'';
    return`<div class="set${s.done?' done':''}${s.x?' xset':''}"><span class="n">${s.x?'+':j+1}</span><span class="wu"><input inputmode="decimal" data-in="w" data-e="${i}" data-s="${j}" value="${+s.w>0?n2(s.w):''}" placeholder="${e.acc?'BW':'0'}" aria-label="${esc(e.name)} set ${j+1} weight"><em>${P.unit}</em></span><span class="by">×</span><input inputmode="numeric" data-in="reps" data-e="${i}" data-s="${j}" value="${esc(s.reps)}" aria-label="${esc(e.name)} set ${j+1} reps"><span class="hint">${est||(s.x?(s.done?'Extra set':`Extra · <button class="lnk" data-act="xsdel" data-e="${i}" data-s="${j}" aria-label="Remove extra set">Remove</button>`):s.a?`${s.r}+ reps<br>as many as you can`:`${s.r} reps`)}</span><button class="chk" data-act="tick" data-e="${i}" data-s="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j+1} done">${CHECK}</button></div>`}).join('')}
+  ${failChips(e,i)}
   <button class="lnk addset" data-act="xsadd" data-e="${i}">+ Add set</button>
   </section>`}).join('');
+ h+=`<button class="btn addx" data-act="addopen">+ Add an exercise</button>`;
+ h+=feelCard(d);
  h+=`<div class="card"><label class="lab" for="notes">Notes</label><textarea id="notes" data-in="notes" rows="2" placeholder="How did it feel?">${esc(d.notes)}</textarea></div>`;
  h+=FIN&&dn===0?`<div class="card"><b>Nothing is ticked yet.</b><p class="mut">Tick each set as you finish it. Not training today? Skip the session instead of saving an empty workout.</p><div class="acts"><button class="btn pri big" data-act="finishNo">Keep going</button><button class="btn" data-act="skip">Skip this session</button></div></div>`:FIN?`<div class="card"><b>Some sets aren’t ticked.</b><p class="mut">Unticked sets count as missed, which affects next session’s weights.</p><div class="acts"><button class="btn pri big" data-act="finishYes">Finish anyway</button><button class="btn" data-act="finishNo">Keep going</button></div></div>`
   :`<div class="acts"><button class="btn pri big" data-act="finish">Finish workout</button><button class="btn" data-act="skip">Skip this session</button></div>`;
@@ -522,12 +540,12 @@ function edHTML(l){const u=esc(l.unit||P.unit);return`<div class="edl">${l.ex.ma
 let LAYP=null;const XS={i:0,scope:'today',q:''};
 function xItem(n,e,top){const it=XL[n];if(!it||n===e.name)return'';const base=e.orig?e.lift:e.lift,r=(P.xr&&P.xr[n+'|'+(base||e.name)])||(base&&it.of[base])||0;
  const hint=top>0&&r>0?` · ≈ ${fw(rnd(top*r))}`:(+P.mem[n]>0?` · last ${fw(P.mem[n])}`:'');return`<button class="xi" data-act="xpick" data-n="${esc(n)}"><span>${esc(n)}</span><small>${EQN[it.eq]}${hint}</small></button>`}
-function xList(){const d=P.draft,e=d&&d.ex[XS.i];if(!e)return'';const o=e.orig||{name:e.name,w:e.sets.map(s=>+s.p||+s.w||0)},cur={...e,name:o.name},top=Math.max(0,...o.w),base=e.lift,q=XS.q.trim().toLowerCase();
+function xList(){if(XS.mode==='add')return xListAdd();const d=P.draft,e=d&&d.ex[XS.i];if(!e)return'';const o=e.orig||{name:e.name,w:e.sets.map(s=>+s.p||+s.w||0)},cur={...e,name:o.name},top=Math.max(0,...o.w),base=e.lift,q=XS.q.trim().toLowerCase();
  if(q){const hits=Object.keys(XL).filter(n=>n.toLowerCase().includes(q));return hits.length?`<div class="xgrp">${hits.map(n=>xItem(n,cur,top)).join('')}</div>`:`<p class="mut">No match. Try a body part, like “row” or “curl”.</p>`}
  const same=BARL.has(base)?Object.keys(XL).filter(n=>XL[n].of[base]&&n!==o.name):[],grp=(XL[o.name]||{}).g,rec=(BARL.has(base)?REC[base]:Object.keys(XL).filter(n=>XL[n].g===grp&&n!==o.name)).filter(n=>!same.includes(n));
  const sec=(t,list,open)=>list.length?`<details class="xg"${open?' open':''}><summary>${t}</summary>${list.map(n=>xItem(n,cur,top)).join('')}</details>`:'';
  return sec(BARL.has(base)?`Same movement as ${esc(BASEN[base])}`:'',same,1)+sec(BARL.has(base)?'Recommended accessories':`Other ${esc((grp||'similar').toLowerCase())} exercises`,rec,1)+`<p class="xh">All exercises by body part</p>`+XG.map(([g,l])=>sec(esc(g),l.map(x=>x[0]),0)).join('')}
-function xDraw(){const d=P.draft,e=d&&d.ex[XS.i];if(!e){ACT.xclose();return}const o=e.orig&&e.orig.name,perm=e.sw&&!e.once;
+function xDraw(){if(XS.mode==='add')return xDrawAdd();const d=P.draft,e=d&&d.ex[XS.i];if(!e){ACT.xclose();return}const o=e.orig&&e.orig.name,perm=e.sw&&!e.once;
  $('#xtitle').textContent='Swap '+(o||e.name);
  $('#xbody').innerHTML=`<div class="seg" role="group" aria-label="How long"><button class="${XS.scope==='today'?'on':''}" data-act="xscope" data-s="today" aria-pressed="${XS.scope==='today'}">Just today</button><button class="${XS.scope==='perm'?'on':''}" data-act="xscope" data-s="perm" aria-pressed="${XS.scope==='perm'}">Every time</button></div>
   <p class="mut" style="margin:0">${XS.scope==='today'?`Only this workout. ${esc(o||e.name)}’s weights stay where they are for next time.`:`Replaces ${esc(o||e.name)} in this spot from now on. It keeps the same sets and reps and moves up the way ${esc(o||e.name)} would.`}</p>
@@ -548,8 +566,119 @@ function vDays(){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs
 function edLay(f){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs[id];if(!pg||!ps||!pg.per)return;const l=clone(getLay(pg,ps));l.off=l.off||[];f(l);P.lay=P.lay||{};P.lay[id]=l;
  const dr=P.draft;if(dr&&dr.prog===id){if(dr.ex.some(e=>e.sets.some(s=>s.done)))toast('Saved. Today’s workout is already started, so this applies from the next session.');else P.draft=null}saveP();render()}
 function vHistory(){if(!L.length)return`<h2 class="vh">History</h2><div class="card empty"><p>No workouts logged yet. Finished sessions show up here.</p></div>`;
- return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log${HL===l.id?' flash':''}" id="log_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><button class="lnk exn" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}">${esc(e.name)}</button><span class="num">${esc(sumSets(e.sets,l.unit))}</span></li>`).join('')}</ul>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
+ return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log${HL===l.id?' flash':''}" id="log_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.feel?' · felt '+['','easy','solid','hard','too much'][l.feel]:''}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><button class="lnk exn" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}">${esc(e.name)}</button><span class="num">${esc(sumSets(e.sets,l.unit))}</span></li>`).join('')}</ul>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
 
+/* ---------- coach ---------- */
+/* where a missed rep got hard, per lift */
+const FAILS={squat:[['bottom','Out of the hole'],['mid','Halfway up'],['fwd','Chest fell forward'],['knee','Knees caved'],['tired','Just tired'],['pain','Something hurt']],
+ bench:[['chest','Off the chest'],['mid','Halfway up'],['lock','Lockout'],['tired','Just tired'],['pain','Something hurt']],
+ deadlift:[['floor','Off the floor'],['knee','At the knees'],['lock','Lockout'],['grip','Grip'],['round','Back rounded'],['tired','Just tired'],['pain','Something hurt']],
+ ohp:[['low','Off the shoulders'],['mid','Halfway up'],['lock','Lockout'],['lean','Leaned back'],['tired','Just tired'],['pain','Something hurt']],
+ _:[['tech','Technique'],['tired','Just tired'],['pain','Something hurt']]};
+const failLabel=(lift,c)=>((FAILS[lift]||FAILS._).find(x=>x[0]===c)||[c,c])[1];
+/* standard weak-point fixes: a cue for next time, accessories (from the exercise library) and a dose */
+const COACH={
+ squat:{bottom:{t:'Weak out of the hole',cue:'Stay tight at the bottom and drive straight up; don’t relax or bounce.',d:'Missing out of the hole usually means the quads and your tightness at the bottom need work. Pause squats teach you to stay tight and drive from a dead stop; front squats build the quads.',a:['Pause squat','Front squat'],dose:'3 sets of 3–5 at about 60–70% of your squat, after your main sets, once or twice a week.'},
+  mid:{t:'Stalling halfway up',cue:'Keep your chest up and push your upper back into the bar as you come up.',d:'A mid-range sticking point usually means the quads and upper back are giving out together.',a:['Pause squat','Front squat','Leg press'],dose:'3 sets of 5–8 after your main sets.'},
+  fwd:{t:'Chest falling forward',cue:'Brace hard before each rep and lead with your chest out of the hole.',d:'When the hips shoot up and the chest drops, the upper back and quads can’t hold position. Front squats force an upright torso; good mornings and rows build the back.',a:['Front squat','Good morning','Barbell row'],dose:'3 sets of 6–8, once or twice a week.'},
+  knee:{t:'Knees caving in',cue:'Think “knees out” on the way up, and try a slightly wider stance.',d:'Knees caving under load is mostly a strength and habit issue in the hips. Single-leg work and paused reps help you own the position.',a:['Bulgarian split squat','Pause squat'],dose:'3 sets of 8 each leg, twice a week.'}},
+ bench:{chest:{t:'Weak off the chest',cue:'Keep your shoulder blades pinned and drive with your legs as the bar leaves your chest.',d:'Missing off the chest points at the bottom of the press. Paused bench removes the bounce, and dumbbells build strength in the stretched position.',a:['Pause bench press','Dumbbell bench press'],dose:'3 sets of 4–6 at about 70–80% of your bench, once a week.'},
+  mid:{t:'Stalling halfway up',cue:'Push the bar slightly back toward your face as it rises, and keep your elbows under it.',d:'A mid-range stall on bench usually means the triceps and shoulders handing over poorly. Close-grip bench builds exactly that range.',a:['Close-grip bench press','Dumbbell bench press'],dose:'3 sets of 6–8, once or twice a week.'},
+  lock:{t:'Weak at lockout',cue:'Squeeze the bar and think about bending it apart to keep the triceps engaged.',d:'Missing the last few inches is a triceps problem.',a:['Close-grip bench press','Dips','Triceps pushdown'],dose:'3 sets of 8–12, twice a week.'}},
+ deadlift:{floor:{t:'Slow off the floor',cue:'Push the floor away with your legs and keep your chest up until the bar passes your knees.',d:'Struggling to break the bar off the floor points at leg drive and starting position. Deficit deadlifts train the hardest part; front squats build the legs for it.',a:['Deficit deadlift','Front squat'],dose:'3 sets of 3–5 at about 65–75% of your deadlift, once a week.'},
+  knee:{t:'Stalling at the knees',cue:'Keep the bar dragging up your legs and push your hips forward as it reaches the knees.',d:'A sticking point at the knees usually means the hamstrings and back are weak in that position.',a:['Romanian deadlift','Good morning'],dose:'3 sets of 6–8, once or twice a week.'},
+  lock:{t:'Weak at lockout',cue:'Squeeze your glutes hard and stand tall; don’t lean back.',d:'Missing at the top is usually the glutes and upper back.',a:['Hip thrust','Rack pull'],dose:'3 sets of 5–8, once a week.'},
+  grip:{t:'Grip is giving out',cue:'Chalk up, and try a hook or mixed grip on your heaviest sets.',d:'If the bar is leaving your hands before your back gives out, grip is the limit. Heavy holds and carries fix it quickly.',a:['Farmer’s carry','Shrug'],dose:'3 heavy carries or holds of 20–30 seconds at the end of a session, twice a week.'},
+  round:{t:'Back rounding',cue:'Brace before you pull and stop the set when your back starts to round; that rep isn’t worth it.',d:'Rounding under load means the back can’t hold position at that weight. Strengthen it, and keep the working weight where you can hold a neutral back.',a:['Back extension','Romanian deadlift','Barbell row'],dose:'3 sets of 8–12, twice a week.'}},
+ ohp:{low:{t:'Slow off the shoulders',cue:'Start with the bar on your shoulders, elbows slightly in front, and drive your head back out of the way.',d:'Weakness at the start of the press responds well to push presses (heavier overload) and seated dumbbell presses.',a:['Push press','Seated dumbbell press'],dose:'3 sets of 5–8, once or twice a week.'},
+  mid:{t:'Stalling halfway up',cue:'Push your head through once the bar passes your forehead.',d:'The mid-range is the shoulders’ weakest point. Strict, seated pressing builds it.',a:['Seated dumbbell press','Z press'],dose:'3 sets of 6–10, once or twice a week.'},
+  lock:{t:'Weak at lockout',cue:'Finish with your head through and the bar over your mid-foot.',d:'Missing at lockout points at the triceps.',a:['Close-grip bench press','Overhead triceps extension','Triceps pushdown'],dose:'3 sets of 8–12, twice a week.'},
+  lean:{t:'Leaning back to finish',cue:'Squeeze your glutes and brace your abs so the press comes from your shoulders, not your lower back.',d:'Leaning back shifts the work to the lower back. Z presses (seated on the floor) remove the lean entirely, and core work keeps you stacked.',a:['Z press','Plank'],dose:'3 sets of 6–8 Z presses and 3 planks, once or twice a week.'}}};
+const FEELS=[[1,'Easy'],[2,'Solid'],[3,'Hard'],[4,'Too much']];
+function failChips(e,i){if(!e.sets.some(s=>!s.x&&s.done&&+s.reps<s.r))return'';const k=FAILS[e.lift]?e.lift:'_';
+ return`<div class="fail"><span class="mut">Where did it get hard?</span><div class="chips">${FAILS[k].map(([c,lab])=>`<button class="${e.fail===c?'on':''}" data-act="failtag" data-e="${i}" data-c="${c}" aria-pressed="${e.fail===c}">${lab}</button>`).join('')}</div></div>`}
+function feelCard(d){return`<div class="card"><b>How did today feel?</b><span class="mut"> Optional; helps the coach.</span><div class="chips feel">${FEELS.map(([v,l])=>`<button class="${d.feel===v?'on':''}" data-act="feel" data-v="${v}" aria-pressed="${d.feel===v}">${l}</button>`).join('')}</div></div>`}
+/* right after a workout: what to do about any misses */
+function coachAfter(d){const out=[];for(const e of d.ex){if(e.added)continue;const work=e.sets.filter(t=>!t.x);if(!work.length)continue;const miss=work.map(t=>!t.done||+t.reps<t.r);
+  if(!miss.some(Boolean)){const am=work.find(t=>t.a&&t.done);if(am&&BARL.has(e.lift)&&+am.reps>=am.r+5)out.push(`${e.name}: ${am.reps} reps on a ${am.r}+ set. Plenty left in the tank, so the next jumps should go fine.`);continue}
+  const first=miss.indexOf(true),last=work.length>1&&miss.lastIndexOf(true)===work.length-1&&first===work.length-1;
+  let n=`${e.name}: `+(last?'only the last set fell short, which is usually fatigue. Rest 3–5 minutes before heavy sets next time.':first===0?'reps fell short from the first set, so the weight was heavy today. One bad day is normal, and the program handles repeats.':'reps dropped off partway through. Longer rests between heavy sets (3–5 minutes) usually fix that.');
+  const c=e.fail&&COACH[e.lift]&&COACH[e.lift][e.fail];if(c)n+=` ${c.cue} To build it, add ${c.a[0].toLowerCase()} (${c.dose.replace(/\.$/,'').toLowerCase()}).`;
+  if(e.fail==='pain')n+=' You flagged pain: don’t push through it. Lighten the load, and if it keeps happening, have a physiotherapist take a look.';
+  if(e.fail==='tired')n+=' If you’re often tired, check sleep and food before changing the program.';
+  out.push(n)}
+ if(d.feel===4)out.push('You rated today as too much. If that happens a few sessions in a row, take a lighter week.');
+ return out.slice(0,4)}
+/* one entry per session for a main lift: its heaviest exercise that day */
+function liftSessions(lift,days){const t0=Date.now()-days*864e5,out=[];for(let q=L.length-1;q>=0;q--){const l=L[q];if(l.ts<t0)continue;let b=null,bt=-1;
+  for(const x of l.ex){if(x.lift!==lift||x.added)continue;const t=Math.max(0,...x.sets.map(z=>+z.w||0));if(t>bt){bt=t;b=x}}if(!b)continue;
+  const work=b.sets.filter(z=>!z.x);let e=0;for(const z of work)if(z.done&&+z.reps>0&&+z.reps<=12&&+z.w>0)e=Math.max(e,e1(cv(+z.w,l.unit),+z.reps));
+  out.push({ts:l.ts,e1:e,missed:work.some(z=>!z.done||+z.reps<z.r),fail:b.fail||'',sum:sumSets(b.sets,l.unit),feel:l.feel||0})}return out}
+function stallAdvice(pid,name){return({ss:`Starting Strength’s session-to-session progression has run its course for ${name.toLowerCase()}. That’s normal after a few months. The usual next step is an intermediate program that progresses weekly: Texas Method if you like sets of 5, or GZCLP if you’d rather have heavy triples with more volume. Your numbers carry over.`,
+ texas:`When Texas Method stalls again and again, a new 5-rep PR every week has become too much to recover from. Either move to 5/3/1, which progresses monthly, or keep Texas Method but alternate your Friday 5RM with a heavy triple or double the following week.`,
+ gzclp:`When a lift keeps cycling through all three T1 stages, it needs slower progression. 5/3/1 Boring But Big is the usual next step: monthly increases from a training max.`,
+ '531bbb':`On 5/3/1, repeated misses mean the training max is set too high. Reset it to about 90% of a recent estimated max (Settings → your numbers) and build back up. Wendler’s rule is to start light and progress slowly.`})[pid]||`Back the weight off about 10%, rebuild over a few weeks, and look at sleep, food and stress.`}
+function bwRate(){const t0=Date.now()-28*864e5,pts=W.filter(w=>w.ts>=t0);if(pts.length<4)return null;const span=(pts[0].ts-pts[pts.length-1].ts)/864e5;if(span<14)return null;
+ const n=pts.length,mx=pts.reduce((a,w)=>a+w.ts,0)/n,my=pts.reduce((a,w)=>a+w.kg,0)/n;let num=0,den=0;for(const w of pts){num+=(w.ts-mx)*(w.kg-my);den+=(w.ts-mx)**2}if(!den)return null;
+ const perWkKg=num/den*7*864e5;return{kgwk:perWkKg,pct:perWkKg/my*100}}
+function coachReview(){const now=Date.now(),D=864e5,items=[],pg=PG[P.active],u=P.unit;
+ if(L.length<3)return{head:'Log a few workouts and the coach will start spotting patterns.',items:[]};
+ const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
+ let anyStall=false,missN=0;
+ if(now-first>=14*D&&d14<per*2*.7)items.push({pri:1,kind:'warn',title:'Consistency is the first fix',body:`You trained ${d14} time${d14===1?'':'s'} in the last 2 weeks, against about ${per*2} planned. Progression relies on regular sessions; missing them is the most common reason lifts stall. Pick training days you can keep, even if a session has to be short.`});
+ for(const lift of ['squat','bench','deadlift','ohp']){const S=liftSessions(lift,56);if(S.length<2)continue;const name=LN[lift];missN+=S.filter(x=>x.missed&&now-x.ts<=14*D).length;
+  let run=0;for(let q=S.length-1;q>=0&&S[q].missed;q--)run++;
+  const resets=logs8.filter(l=>(l.msg||[]).some(m=>m.startsWith(name)&&/deload|reset|drops 10%/i.test(m))).length;
+  const fails={};for(const x of S)if(x.fail)fails[x.fail]=(fails[x.fail]||0)+1;
+  const h1=S.filter(x=>now-x.ts>28*D),h2=S.filter(x=>now-x.ts<=28*D),b1=h1.length?Math.max(...h1.map(x=>x.e1)):0,b2=h2.length?Math.max(...h2.map(x=>x.e1)):0,chg=b1&&b2?(b2-b1)/b1:null;
+  if(S.some(x=>x.fail==='pain'&&now-x.ts<=28*D))items.push({pri:0,kind:'warn',title:`${name}: you flagged pain`,body:'Don’t train through pain. Lighten the weight or swap to a variation that doesn’t hurt, and if it keeps coming back, see a physiotherapist before pushing it again.'});
+  if(resets>=2){anyStall=true;items.push({pri:1,kind:'warn',title:`${name} has stalled ${resets} times in 8 weeks`,body:stallAdvice(pg&&pg.id,name),why:`${resets} resets or drops logged since ${sdate(now-56*D)}.`})}
+  else if(run>=2){anyStall=true;items.push({pri:2,kind:'tip',title:`${name}: reps missed ${run} sessions running`,body:'Before the program has to reset it: rest 3–5 minutes between heavy sets, do every warm-up, and get your sleep and food right the day before. If it still won’t move, the reset is the right call; coming back slightly lighter almost always gets you past this weight.',why:S.slice(-run).map(x=>`${sdate(x.ts)}: ${x.sum}`).join('. ')+'.'})}
+  const top=Object.entries(fails).filter(([c])=>c!=='tired'&&c!=='pain').sort((a,b)=>b[1]-a[1])[0];
+  if(top&&top[1]>=2&&COACH[lift]&&COACH[lift][top[0]]){const c=COACH[lift][top[0]];items.push({pri:2,kind:'tip',title:`${name}: ${c.t.toLowerCase()}`,body:`${c.d} Cue for next time: ${c.cue}`,why:`You tagged “${failLabel(lift,top[0])}” on ${top[1]} missed sessions.`,acc:c.a,dose:c.dose})}
+  if(chg!=null&&chg<=-.03){anyStall=true;items.push({pri:2,kind:'warn',title:`${name} is going backwards`,body:'Your best estimated max is down over the last 4 weeks. That’s usually recovery (sleep, food, stress, missed sessions) rather than the program. Check those first; if they’re fine, take a lighter week and build back up.',why:`Best estimated 1RM ${Math.round(b1)} → ${Math.round(b2)} ${u}.`})}
+  else if(chg!=null&&chg>=.02&&!S.slice(-3).some(x=>x.missed))items.push({pri:5,kind:'good',title:`${name} is moving well`,body:`Best estimated max up ${Math.round(b2-b1)} ${u} over the last 4 weeks, with no missed reps lately. Keep doing what you’re doing.`})}
+ const hard=L.filter(l=>now-l.ts<=14*D&&(l.feel||0)>=3).length;
+ if(hard>=3&&(anyStall||missN>=2))items.push({pri:1,kind:'warn',title:'Time for a lighter week',body:`You rated ${hard} of your last ${d14} sessions as hard or too much, and reps are slipping. Take a lighter week: the same exercises at about 80% of your working weights with fewer sets, then pick up where you left off. The sessions after a light week are usually better.`});
+ const bw=bwRate();if(bw){const r=Math.abs(bw.kgwk*(u==='kg'?1:2.20462)).toFixed(1);
+  if(bw.pct<=-.75)items.push({pri:anyStall?2:4,kind:anyStall?'warn':'tip',title:anyStall?'Losing weight while lifts stall':'Bodyweight is dropping',body:anyStall?`You’re losing about ${r} ${u} a week. It’s hard to get stronger in a large calorie deficit; if strength is the goal right now, eat a bit more, especially protein, until your weight holds steady.`:`You’re losing about ${r} ${u} a week and your lifts are still moving. If you’re cutting, that’s fine; if lifts start to stall, slow the loss.`});
+  else if(bw.pct>=.75)items.push({pri:4,kind:'tip',title:'Bodyweight is climbing quickly',body:`You’re gaining about ${r} ${u} a week. Gaining helps strength, but much faster than about 0.5% of bodyweight a week tends to be mostly fat. Ease off a little if that matters to you.`})}
+ let push=0,pull=0;for(const l of L){if(now-l.ts>28*D)continue;for(const x of l.ex){const n=x.sets.filter(z=>z.done).length,g=(XL[x.name]||{}).g;
+  if(x.lift==='bench'||x.lift==='ohp'||g==='Chest'||(g==='Shoulders'&&!['Rear delt fly','Shrug','Upright row'].includes(x.name)))push+=n;else if(g==='Back'||x.name==='Rear delt fly')pull+=n}}
+ if(push>=12&&pull<push*.5)items.push({pri:3,kind:'tip',title:'Add upper-back work',body:`In the last 4 weeks you did ${push} sets of pressing and ${pull} of pulling. Strong lats and upper back support your bench, keep your squat upright and help keep shoulders healthy. Many coaches add chin-ups even to novice programs.`,why:`${push} pressing sets vs ${pull} pulling sets.`,acc:['Chin-up','Barbell row','Face pull'],dose:'3 sets of 8–12 at the end of two sessions a week.'});
+ const untagged=L.filter(l=>now-l.ts<=28*D).flatMap(l=>l.ex).filter(x=>!x.added&&BARL.has(x.lift)&&x.sets.some(z=>!z.x&&z.done&&+z.reps<z.r)&&!x.fail).length;
+ if(untagged>=2)items.push({pri:6,kind:'tip',title:'Tag your missed reps',body:'When a set falls short, tap where it got hard (the choices appear under the exercise). After a few tags the coach can point to your weak spot and the accessories that fix it.'});
+ items.sort((a,b)=>a.pri-b.pri);
+ return{head:`${d14} session${d14===1?'':'s'} in the last 2 weeks${pg?` on ${pg.name}`:''}${missN?` · ${missN} with missed reps`:''}.`,items:items.slice(0,7)}}
+function coachSugs(){const r=coachReview(),seen=new Set(),out=[];for(const it of r.items)for(const a of it.acc||[])if(!seen.has(a)&&XL[a]){seen.add(a);out.push(a)}return out}
+function vCoach(chips){const r=coachReview(),K={warn:'Needs attention',tip:'Suggestion',good:'Going well'};
+ return`<h2 class="vh">Progress</h2>${chips}<div class="card"><b>Coach review</b><p class="mut" style="margin:4px 0 0">${esc(r.head)} Based on the last 8 weeks of your logs, using each program’s own rules and standard strength-coaching practice.</p></div>
+ ${r.items.length?r.items.map(it=>`<div class="card citem ${it.kind}"><span class="ck">${K[it.kind]}</span><b class="ct">${esc(it.title)}</b><p>${esc(it.body)}</p>${it.why?`<p class="mut">Why: ${esc(it.why)}</p>`:''}${it.acc?`<div class="chips">${it.acc.map(a=>`<span>${esc(a)}</span>`).join('')}</div><p class="mut" style="margin:0">${esc(it.dose||'')} Add them with <b>+ Add an exercise</b> on Today.</p>`:''}</div>`).join(''):`<div class="card"><p style="margin:0">${L.length<3?'Not enough training logged yet. After a week or two of sessions this fills in.':'Nothing needs changing right now. Your training looks on track. Keep logging, and tag any missed reps so the coach can spot weak points.'}</p></div>`}
+ <div class="card"><b>Get a deeper review from Claude</b><p class="mut" style="margin:4px 0 10px">Sends a summary of your last 6 weeks of training, bodyweight and these notes. Paste it into a chat with Claude (your Iron Log project works well) for a full coaching review.</p><div class="acts">${isApp()?'<button class="btn pri" data-act="cshare">Share to Claude</button>':''}<button class="btn" data-act="ccopy">Copy summary</button></div><textarea id="ctext" rows="6" hidden></textarea></div>`}
+/* a plain-text training summary to paste into Claude */
+function coachText(){const now=Date.now(),D=864e5,u=P.unit,pg=PG[P.active],ps=P.progs[P.active],r=coachReview(),fl=['','easy','solid','hard','too much'];
+ let t=`Iron Log training summary for a coaching review (${new Date(now).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}). Units: ${u}.\n`;
+ if(pg&&ps)t+=`Current program: ${pg.name}, session ${ps.idx+1}. Current numbers: ${pg.fields(ps).filter(f=>+ps.w[f.k]>0).map(f=>`${f.label} ${n2(ps.w[f.k])}`).join('; ')}.\n`;
+ const lay=pg&&P.lay&&P.lay[pg.id],sw=pg&&P.swp&&P.swp[pg.id];if(sw&&Object.keys(sw).length)t+=`Permanent swaps: ${Object.values(sw).map(x=>x.n).join(', ')}.\n`;if(lay)t+='Days have been customized.\n';
+ if(W.length){const last=W[0],old=W.find(w=>now-w.ts>=28*D);t+=`Bodyweight: ${f1(kgU(last.kg))} ${u} on ${sdate(last.ts)}${old?` (${f1(kgU(old.kg))} on ${sdate(old.ts)})`:''}.\n`}
+ const ls=L.filter(l=>now-l.ts<=42*D).slice().reverse();t+=`\nSessions in the last 6 weeks (${ls.length}):\n`;
+ for(const l of ls){t+=`\n${sdate(l.ts)} · ${l.progName} · ${l.label}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
+  for(const x of l.ex)t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)}${x.sets.some(z=>!z.x&&z.done&&+z.reps<z.r)||x.sets.some(z=>!z.done)?` (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})`:''}${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`;
+  if(l.notes)t+=`  Notes: ${l.notes}\n`}
+ if(r.items.length)t+=`\nIron Log’s automatic coach notes:\n${r.items.map(i=>`- ${i.title}: ${i.body}`).join('\n')}\n`;
+ return t+`\nPlease review this like an experienced strength coach: what’s going well, what’s holding me back, and what I should change over the next 4 weeks (weights, sets and reps, accessories, recovery). Ask me anything you need to know first.`}
+/* adding an exercise (today only, or to this day of the program) */
+function addEx(n,day,perm){const w=+P.mem[n]||0;return{key:'add:'+n,name:n,lift:null,tag:'Added',acc:1,slot:'add:'+n,added:1,perm:perm?1:0,od:day,sets:mk(3,10,w)}}
+function xListAdd(){const q=XS.q.trim().toLowerCase(),cur={name:'',lift:null,sets:[]},has=new Set((P.draft&&P.draft.ex||[]).map(x=>x.name));
+ const it=n=>has.has(n)?'':xItem(n,cur,0);
+ if(q){const hits=Object.keys(XL).filter(n=>n.toLowerCase().includes(q));return hits.length?`<div class="xgrp">${hits.map(it).join('')}</div>`:`<p class="mut">No match. Try a body part, like “row” or “curl”.</p>`}
+ const sg=coachSugs(),sec=(t,list,open)=>list.length?`<details class="xg"${open?' open':''}><summary>${t}</summary>${list.map(it).join('')}</details>`:'';
+ return sec('Suggested by your coach',sg,1)+`<p class="xh">All exercises by body part</p>`+XG.map(([g,l])=>sec(esc(g),l.map(x=>x[0]),0)).join('')}
+function xDrawAdd(){const d=P.draft,pg=PG[P.active];if(!d||!pg){ACT.xclose();return}const day=pg.per?pg.days[d.idx%pg.per]:'this program';
+ $('#xtitle').textContent='Add an exercise';
+ $('#xbody').innerHTML=`<div class="seg" role="group" aria-label="How long"><button class="${XS.scope==='today'?'on':''}" data-act="xscope" data-s="today" aria-pressed="${XS.scope==='today'}">Just today</button><button class="${XS.scope==='perm'?'on':''}" data-act="xscope" data-s="perm" aria-pressed="${XS.scope==='perm'}">Every time</button></div>
+  <p class="mut" style="margin:0">${XS.scope==='today'?'Only this workout.':`Added to ${esc(day)} from now on. Remove it from that day’s workout any time.`} It starts at 3 sets of 10; change the reps, weight and sets as you go. It doesn’t affect your program’s progression.</p>
+  <label class="fld" style="margin:0"><span class="sr">Search exercises</span><input id="xq" data-in="xq" type="search" placeholder="Search exercises" value="${esc(XS.q)}" autocomplete="off"></label><div id="xlist">${xListAdd()}</div>`}
 /* ---------- per-exercise history ---------- */
 const sdate=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 /* sessions that include this exercise, newest first; tag keeps T1/T2 and main/BBB apart */
@@ -581,10 +710,11 @@ function vBody(chips){const u=P.unit,list=W.slice(),now=Date.now();
  <p class="mut" style="margin:8px 0 0">${isApp()?(P.hc?'Weigh-ins from your smart scale come in automatically through Health Connect.':'Have a VeSync smart scale? Connect it in Settings → Smart scale and weigh-ins come in on their own.'):'Weigh-ins you log here are saved on this device.'}</p></div>
  ${list.length?`<div class="card"><b>Recent weigh-ins</b><ul class="bwl">${list.slice(0,15).map(w=>`<li><span><b>${f1(kgU(w.kg))} ${u}</b><small>${date(w.ts)} · ${new Date(w.ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})} · ${esc(srcName(w.src))}</small></span>${w.src==='manual'?`<button class="btn sm ghost" data-act="bwdel" data-id="${esc(w.id)}" aria-label="Delete this weigh-in">Delete</button>`:''}</li>`).join('')}</ul></div>`:''}`}
 function vProgress(){const lifts=[...new Set(L.flatMap(l=>l.ex.map(e=>e.lift).filter(Boolean)))];
- const bwChip=`<button class="${PL==='bw'?'on':''}" data-act="lift" data-k="bw">Bodyweight</button>`;
+ const bwChip=`<button class="${PL==='coach'?'on':''}" data-act="lift" data-k="coach">Coach</button><button class="${PL==='bw'?'on':''}" data-act="lift" data-k="bw">Bodyweight</button>`;
+ if(PL==='coach'){PTS=[];return vCoach(`<div class="chips">${bwChip}${lifts.map(k=>`<button data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>`)}
  if(PL==='bw'||(!lifts.length&&W.length)){PL='bw';return vBody(`<div class="chips">${bwChip}${lifts.map(k=>`<button data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>`)}
  if(!lifts.length){PTS=[];return`<h2 class="vh">Progress</h2><div class="chips">${bwChip}</div><div class="card empty"><p>Log a few workouts and your estimated 1RM for each lift will be charted here.</p></div>`}
- if(PL!=='bw'&&!lifts.includes(PL))PL=lifts.includes('squat')?'squat':lifts[0];
+ if(PL!=='bw'&&PL!=='coach'&&!lifts.includes(PL))PL=lifts.includes('squat')?'squat':lifts[0];
  const BB=BARL.has(PL),fn=BB?bestE1:topW;let run=0;
  PTS=L.slice().reverse().map(l=>({t:l.ts,v:fn(l,PL)})).filter(p=>{if(!(p.v>0))return false;const k=!BB||p.v>=run*.9;run=Math.max(run,p.v);return k});
  let heavy=null;for(const l of L)for(const e of l.ex)if(e.lift===PL)for(const s of e.sets){const w=Math.round(cv(+s.w,l.unit)*10)/10;if(s.done&&w>0&&(!heavy||w>heavy.w||(w===heavy.w&&+s.reps>heavy.reps)))heavy={w,reps:+s.reps}}
@@ -667,16 +797,16 @@ function beep(){try{const a=RT.ac;if(!a)return;[0,.35].forEach(dt=>{const o=a.cr
 
 /* ---------- actions ---------- */
 async function doFinish(){const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
- pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once).map(x=>({...x,sets:x.sets.filter(t=>!t.x)}))},msg);ps.idx++;
+ pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added).map(x=>({...x,sets:x.sets.filter(t=>!t.x)}))},msg);ps.idx++;
  for(const x of d.ex)if(x.sw&&x.orig&&x.sets[0]){const o=+x.orig.w[0]||0,u=+x.sets[0].w||0;if(o>0&&u>0){const r=+(u/o).toFixed(4);P.xr=P.xr||{};P.xr[x.sw+'|'+(x.lift||x.orig.name)]=r;const m=P.swp&&P.swp[P.active];if(!x.once&&m&&m[x.key]&&m[x.key].n===x.sw)m[x.key].r=r}}
  const low=[...new Set(d.ex.filter(e=>!e.acc&&e.tag!=='T3'&&e.sets.some(s=>!s.x&&s.done&&+s.w<(+s.p||0)-1e-9)).map(e=>e.name))];
  if(low.length&&pg.id!=='531bbb'&&pg.id!=='smolovjr')msg.push(`${low.join(', ')}: lighter than prescribed, so it doesn’t count toward progression`);
- const log={ts:Date.now(),prev:before,prog:P.active,progName:pg.name,label:d.label,sub:d.sub,notes:d.notes||'',dur:d.started?Date.now()-d.started:0,unit:P.unit,
-  ex:d.ex.map(e=>({name:e.name,lift:e.sw?e.sw:(e.lift||null),tag:e.tag||'',sets:e.sets.map(s=>({w:+s.w||0,reps:+s.reps||0,r:s.r,a:s.a,done:s.done,...(s.x?{x:1}:{})})),wu:(e.wu||[]).filter(w=>w.done).length}))};
+ const log={ts:Date.now(),prev:before,feel:d.feel||0,msg:msg.slice(0,10),prog:P.active,progName:pg.name,label:d.label,sub:d.sub,notes:d.notes||'',dur:d.started?Date.now()-d.started:0,unit:P.unit,
+  ex:d.ex.map(e=>({name:e.name,lift:e.added?e.name:e.sw?e.sw:(e.lift||null),tag:e.tag||'',...(e.fail?{fail:e.fail}:{}),...(e.added?{added:1}:{}),sets:e.sets.map(s=>({w:+s.w||0,reps:+s.reps||0,r:s.r,a:s.a,done:s.done,...(s.x?{x:1}:{})})),wu:(e.wu||[]).filter(w=>w.done).length}))};
  const prs=[];for(const lift of new Set(log.ex.map(e=>e.lift).filter(k=>BARL.has(k)))){const now=bestE1(log,lift),prev=Math.max(0,...L.map(l=>bestE1(l,lift)));if(Math.round(now)>Math.round(prev)&&prev>0)prs.push(`New est. 1RM PR: ${LN[lift]} ${Math.round(now)} ${P.unit} (was ${Math.round(prev)})`)}
  for(const e of d.ex)if((e.acc||e.sw)&&e.sets[0])P.mem[e.name]=+e.sets[0].w||0;
  if(!msg.length)msg.push('Weights for the next session are ready.');
- P.progs[P.active]=ps;P.draft=null;FIN=false;SUM={msg,prs};stopRest();saveP();await addLog(log);render();scrollTo(0,0)}
+ P.progs[P.active]=ps;P.draft=null;FIN=false;SUM={msg,prs,coach:coachAfter(d)};stopRest();saveP();await addLog(log);render();scrollTo(0,0)}
 
 const ACT={
  wtick(b){const d=P.draft;if(!d)return;const w=d.ex[+b.dataset.e].wu[+b.dataset.s];if(!w)return;w.done=!w.done;if(!d.started)d.started=Date.now();const c=wuCfg();if(w.done&&c.rest>0)startRest(c.rest);saveP();render()},
@@ -712,15 +842,26 @@ const ACT={
  async edSave(){const i=EDL?L.findIndex(x=>x.id===EDL.id):-1;if(i<0){EDL=null;render();return}L[i]=EDL;EDL=null;saveLocal();render();toast('Workout updated');await putLog(L[i])},delNo(){DEL=null;render()},
  async delYes(b){DEL=null;const l=L.find(x=>x.id===b.dataset.id),rw=canRewind(l);if(rw){P.progs[l.prog]=l.prev;if(P.draft&&P.draft.prog===l.prog)P.draft=null;saveP()}await delLog(b.dataset.id);render();if(rw)toast('Deleted, and the program is back to that session')},
  lift(b){PL=b.dataset.k;render()},
+ coach(){PL='coach';SUM=null;if(location.hash==='#progress')render();else location.hash='#progress'},
+ failtag(b){const d=P.draft;if(!d)return;const e=d.ex[+b.dataset.e];if(!e)return;e.fail=e.fail===b.dataset.c?'':b.dataset.c;saveP();render()},
+ feel(b){const d=P.draft;if(!d)return;const v=+b.dataset.v;d.feel=d.feel===v?0:v;saveP();render()},
+ addopen(){XS.mode='add';XS.scope='today';XS.q='';$('#xsheet').hidden=false;xDraw();$('#xsheet .rsp').scrollTop=0},
+ xrem(b){const d=P.draft;if(!d)return;const i=+b.dataset.e,e=d.ex[i];if(!e||!e.added||e.sets.some(t=>t.done))return;d.ex.splice(i,1);
+  const pg=PG[P.active],a=P.addx&&P.addx[P.active];if(e.perm&&a&&a[e.od]){a[e.od]=a[e.od].filter(x=>x.n!==e.name);toast(`${e.name} removed from this day`)}saveP();render()},
+ ccopy(){const t=coachText();try{navigator.clipboard.writeText(t).then(()=>toast('Summary copied. Paste it into Claude.'),()=>showC(t))}catch(e){showC(t)}},
  bwadd(){const el=$('#bwin'),n=parseFloat(el&&el.value);const kg=P.unit==='kg'?n:n/2.20462;if(!(kg>20&&kg<400)){toast('Enter your weight in '+P.unit);if(el)el.focus();return}mergeW([{id:'m'+Date.now(),ts:Date.now(),kg,src:'manual'}]);render();toast('Weight saved')},
  bwdel(b){W=W.filter(w=>w.id!==b.dataset.id);saveW();render()},
  xhist(b){HS.n=b.dataset.n;HS.t=b.dataset.t||'';$('#hsheet').hidden=false;hDraw();$('#hsheet .rsp').scrollTop=0;const c=$('#hsheet .rsh .btn');if(c)c.focus()},
  hclose(){$('#hsheet').hidden=true},
  hopen(b){HL=b.dataset.id;$('#hsheet').hidden=true;if(curView()==='history')render();else location.hash='#history'},
- xopen(b){XS.i=+b.dataset.e;XS.q='';const e=P.draft&&P.draft.ex[XS.i];XS.scope=e&&e.sw&&!e.once?'perm':'today';$('#xsheet').hidden=false;xDraw();$('#xsheet .rsp').scrollTop=0},
+ xopen(b){XS.mode='swap';XS.i=+b.dataset.e;XS.q='';const e=P.draft&&P.draft.ex[XS.i];XS.scope=e&&e.sw&&!e.once?'perm':'today';$('#xsheet').hidden=false;xDraw();$('#xsheet .rsp').scrollTop=0},
  xclose(){$('#xsheet').hidden=true},
  xscope(b){XS.scope=b.dataset.s;xDraw()},
- xpick(b){const n=b.dataset.n,d=P.draft,e=d&&d.ex[XS.i];if(!e)return;const o=e.orig?e.orig.name:e.name;
+ xpick(b){if(XS.mode==='add'){const n=b.dataset.n,d=P.draft,pg=PG[P.active],ps=P.progs[P.active];if(!d||!pg||!ps)return;const day=pg.per?ps.idx%pg.per:0;
+   if(XS.scope==='perm'){P.addx=P.addx||{};const a=P.addx[pg.id]=P.addx[pg.id]||{};a[day]=(a[day]||[]).filter(x=>x.n!==n).concat([{n}])}
+   if(!d.ex.some(x=>x.name===n)){d.ex.push({...addEx(n,day,XS.scope==='perm'),sets:addEx(n,day).sets.map(t=>({w:t.w,p:t.w,r:t.r,a:false,reps:String(t.r),done:false}))});refreshWU(d)}
+   saveP();ACT.xclose();render();toast(`${n} added${XS.scope==='perm'?' to this day from now on':' for today'}`);return}
+  const n=b.dataset.n,d=P.draft,e=d&&d.ex[XS.i];if(!e)return;const o=e.orig?e.orig.name:e.name;
   if(XS.scope==='perm'){P.swp=P.swp||{};P.swp[P.active]=P.swp[P.active]||{};P.swp[P.active][e.key]={n,r:0};if(!d.ex.some(x=>x.sets.some(s=>s.done)))P.draft=null;else draftSwap(XS.i,n,0)}
   else draftSwap(XS.i,n,1);
   saveP();ACT.xclose();render();toast(`${n} instead of ${o}${XS.scope==='perm'?' from now on':' today'}`)},
@@ -750,6 +891,7 @@ const ACT={
   P={...defaults(),...o.profile};const ids=new Set(L.map(l=>l.id)),add=(o.logs||[]).filter(l=>l&&l.id&&!ids.has(l.id));
   saveP();for(const l of add){const{id,...b}=l;L.push(l);if(logCol){try{await logCol.doc(id).set(b)}catch(e){}}}L.sort((a,b)=>b.ts-a.ts);saveLocal();const nw=mergeW(o.weights||[]);toast(`Restored, with ${add.length} workouts${nw?` and ${nw} weigh-ins`:''} added`);render()}
 };
+function showC(t){const a=$('#ctext');if(a){a.hidden=false;a.value=t;a.select();toast('Copy the text in the box')}}
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){ev.preventDefault();ACT[b.dataset.act](b)}});
 document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)return;const d=P.draft;
@@ -802,6 +944,7 @@ function hcCard(){if(!HWP)return'';const st=HCS,ok=st&&st.available,con=ok&&st.g
 Object.assign(ACT,{async hcconnect(){if(!HWP)return;const st=await hcRefresh();if(!st||!st.available){if(st&&st.needsUpdate)try{await HWP.openStore()}catch(e){}else toast('Health Connect isn’t available on this phone');render();return}
   try{const r=await HWP.requestPermission();await hcRefresh();if(r&&r.granted||HCS&&HCS.granted){P.hc=true;saveP();render();await hcSync(true)}else{render();toast('Iron Log needs permission to read Weight. Tap Connect to try again.')}}catch(e){toast('Couldn’t open Health Connect: '+(e&&e.message||e))}},
  hcsync(){hcSync(true)},async hcopen(){try{await HWP.openSettings()}catch(e){toast('Couldn’t open Health Connect')}},async hcstore(){try{await HWP.openStore()}catch(e){toast('Couldn’t open the Play Store')}}});
+Object.assign(ACT,{async cshare(){const txt=coachText();if(SHR){try{await SHR.share({title:'Iron Log training summary',text:txt,dialogTitle:'Send to Claude'});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}ACT.ccopy()}});
 /* updates: the app checks GitHub for a newer build */
 let UPD={t:0,tag:'',later:''};try{UPD={...UPD,...JSON.parse(localStorage.getItem('ironlog.upd')||'{}')}}catch(e){}
 const vnum=v=>String(v||'').replace(/^v/,'').split('.').map(x=>parseInt(x,10)||0),newer=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
