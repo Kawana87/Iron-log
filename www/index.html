@@ -96,6 +96,16 @@ select,.fld input{height:46px}
 .bnr p{margin:4px 0 10px}
 .hcsteps{margin:8px 0 10px;padding-left:20px}
 .hcsteps li{margin:4px 0}
+.cw header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cwb{font:600 12px Inter,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap;background:var(--field);color:var(--mut)}
+.cwb.warn{background:var(--red);color:#fff}
+.cwn{margin:10px 0 0;padding-left:18px}
+.cwn li{padding:3px 0}
+.cwok{margin:10px 0 0}
+.cwd{margin-top:8px}
+.cwd summary{min-height:36px;font-size:14px}
+.cwd ul{margin:0;padding-left:18px;font-size:14px;color:var(--mut)}
+.cwa{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .fail{margin-top:8px}
 .fail .chips{margin:6px 0 0}
 .fail .chips button{min-height:36px;padding:0 12px}
@@ -244,7 +254,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <a href="#programs" data-v="programs"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Programs</a>
   <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 19l5-6 4 3 7-9"/></svg>Progress</a>
-  <a href="#plates" data-v="plates"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Plates</a>
+  <a href="#coach" data-v="coach"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Coach</a>
   <a href="#prefs" data-v="prefs"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a>
 </nav>
 <script>
@@ -651,8 +661,27 @@ function coachReview(){const now=Date.now(),D=864e5,items=[],pg=PG[P.active],u=P
  items.sort((a,b)=>a.pri-b.pri);
  return{head:`${d14} session${d14===1?'':'s'} in the last 2 weeks${pg?` on ${pg.name}`:''}${missN?` · ${missN} with missed reps`:''}.`,items:items.slice(0,7)}}
 function coachSugs(){const r=coachReview(),seen=new Set(),out=[];for(const it of r.items)for(const a of it.acc||[])if(!seen.has(a)&&XL[a]){seen.add(a);out.push(a)}return out}
+let CM='review',CWN=15;
+function logPRs(l,i){const out=[];for(const lift of new Set(l.ex.map(x=>x.lift).filter(k=>BARL.has(k)))){const now=bestE1(l,lift);let prev=0;for(let q=i+1;q<L.length;q++)prev=Math.max(prev,bestE1(L[q],lift));if(prev>0&&Math.round(now)>Math.round(prev))out.push(`New est. 1RM PR: ${LN[lift]} ${Math.round(now)} ${P.unit} (was ${Math.round(prev)})`)}return out}
+function vCoachW(seg){if(!L.length)return`<h2 class="vh">Coach</h2>${seg}<div class="card empty"><p>Finish a workout and its feedback shows up here.</p></div>`;const fl=['','easy','solid','hard','too much'];
+ return`<h2 class="vh">Coach</h2>${seg}<p class="mut" style="margin:0">Feedback on each workout, newest first.</p>`+L.slice(0,CWN).map((l,i)=>{const notes=coachAfter(l),prs=logPRs(l,i),work=l.ex.filter(x=>!x.added).flatMap(x=>x.sets.filter(z=>!z.x)),short=work.filter(z=>!z.done||+z.reps<z.r).length,msgs=(l.msg||[]).filter(m=>!/^Weights for the next session/.test(m));
+  return`<article class="card cw" id="cw_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.feel?' · felt '+fl[l.feel]:''}</div></div><span class="cwb ${short?'warn':'good'}">${short?`${short} set${short>1?'s':''} short`:'All reps hit'}</span></header>
+  ${prs.length?`<p class="prs">${prs.map(esc).join('<br>')}</p>`:''}${notes.length?`<ul class="cwn">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:`<p class="cwok">${short?'Some sets weren’t finished. Tag where reps got hard next time and the coach can say more.':'Every rep hit. Nothing to change: keep going.'}</p>`}
+  ${msgs.length?`<details class="cwd"><summary>What changes next time</summary><ul>${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></details>`:''}${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}
+  <div class="cwa"><button class="lnk" data-act="hopen" data-id="${esc(l.id)}">Open workout</button><button class="lnk" data-act="cwshare" data-id="${esc(l.id)}">Ask Claude about this workout</button></div></article>`}).join('')
+ +(L.length>CWN?`<button class="btn" data-act="cwmore">Show older workouts</button>`:'')}
+function vCoachTab(){const seg=`<div class="seg" role="group" aria-label="Coach view"><button class="${CM==='review'?'on':''}" data-act="cmode" data-m="review" aria-pressed="${CM==='review'}">Overview</button><button class="${CM==='work'?'on':''}" data-act="cmode" data-m="work" aria-pressed="${CM==='work'}">By workout</button></div>`;
+ return CM==='work'?vCoachW(seg):vCoach(seg)}
+/* one workout as text for Claude, with the previous time for each lift for context */
+function coachTextOne(l){const fl=['','easy','solid','hard','too much'],i=L.indexOf(l),older=L.slice(i+1);
+ let t=`Iron Log workout for coaching feedback. Units: ${P.unit}.\n${date(l.ts)} · ${l.progName} · ${l.label}${l.sub?` (${l.sub})`:''}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
+ for(const x of l.ex){t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)} (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`;
+  let prev=null;for(const o of older){const y=o.ex.find(z=>z.name===x.name&&(z.tag||'')===(x.tag||'')&&z.sets.some(w=>w.done));if(y){prev={o,y};break}}if(prev)t+=`    previous time (${sdate(prev.o.ts)}): ${sumSets(prev.y.sets,prev.o.unit)}\n`}
+ if(l.notes)t+=`  Notes: ${l.notes}\n`;const m=(l.msg||[]).filter(z=>!/^Weights for the next session/.test(z));if(m.length)t+=`What the program changes next time: ${m.join('; ')}.\n`;
+ const c=coachAfter(l);if(c.length)t+=`Iron Log’s coach notes: ${c.join(' ')}\n`;
+ return t+`\nPlease give me feedback on this workout like an experienced strength coach: what went well, what held me back, and what to do differently next session.`}
 function vCoach(chips){const r=coachReview(),K={warn:'Needs attention',tip:'Suggestion',good:'Going well'};
- return`<h2 class="vh">Progress</h2>${chips}<div class="card"><b>Coach review</b><p class="mut" style="margin:4px 0 0">${esc(r.head)} Based on the last 8 weeks of your logs, using each program’s own rules and standard strength-coaching practice.</p></div>
+ return`<h2 class="vh">Coach</h2>${chips}<div class="card"><b>Coach review</b><p class="mut" style="margin:4px 0 0">${esc(r.head)} Based on the last 8 weeks of your logs, using each program’s own rules and standard strength-coaching practice.</p></div>
  ${r.items.length?r.items.map(it=>`<div class="card citem ${it.kind}"><span class="ck">${K[it.kind]}</span><b class="ct">${esc(it.title)}</b><p>${esc(it.body)}</p>${it.why?`<p class="mut">Why: ${esc(it.why)}</p>`:''}${it.acc?`<div class="chips">${it.acc.map(a=>`<span>${esc(a)}</span>`).join('')}</div><p class="mut" style="margin:0">${esc(it.dose||'')} Add them with <b>+ Add an exercise</b> on Today.</p>`:''}</div>`).join(''):`<div class="card"><p style="margin:0">${L.length<3?'Not enough training logged yet. After a week or two of sessions this fills in.':'Nothing needs changing right now. Your training looks on track. Keep logging, and tag any missed reps so the coach can spot weak points.'}</p></div>`}
  <div class="card"><b>Get a deeper review from Claude</b><p class="mut" style="margin:4px 0 10px">Sends a summary of your last 6 weeks of training, bodyweight and these notes. Paste it into a chat with Claude (your Iron Log project works well) for a full coaching review.</p><div class="acts">${isApp()?'<button class="btn pri" data-act="cshare">Share to Claude</button>':''}<button class="btn" data-act="ccopy">Copy summary</button></div><textarea id="ctext" rows="6" hidden></textarea></div>`}
 /* a plain-text training summary to paste into Claude */
@@ -710,8 +739,8 @@ function vBody(chips){const u=P.unit,list=W.slice(),now=Date.now();
  <p class="mut" style="margin:8px 0 0">${isApp()?(P.hc?'Weigh-ins from your smart scale come in automatically through Health Connect.':'Have a VeSync smart scale? Connect it in Settings → Smart scale and weigh-ins come in on their own.'):'Weigh-ins you log here are saved on this device.'}</p></div>
  ${list.length?`<div class="card"><b>Recent weigh-ins</b><ul class="bwl">${list.slice(0,15).map(w=>`<li><span><b>${f1(kgU(w.kg))} ${u}</b><small>${date(w.ts)} · ${new Date(w.ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})} · ${esc(srcName(w.src))}</small></span>${w.src==='manual'?`<button class="btn sm ghost" data-act="bwdel" data-id="${esc(w.id)}" aria-label="Delete this weigh-in">Delete</button>`:''}</li>`).join('')}</ul></div>`:''}`}
 function vProgress(){const lifts=[...new Set(L.flatMap(l=>l.ex.map(e=>e.lift).filter(Boolean)))];
- const bwChip=`<button class="${PL==='coach'?'on':''}" data-act="lift" data-k="coach">Coach</button><button class="${PL==='bw'?'on':''}" data-act="lift" data-k="bw">Bodyweight</button>`;
- if(PL==='coach'){PTS=[];return vCoach(`<div class="chips">${bwChip}${lifts.map(k=>`<button data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>`)}
+ if(PL==='coach')PL=null;
+ const bwChip=`<button class="${PL==='bw'?'on':''}" data-act="lift" data-k="bw">Bodyweight</button>`;
  if(PL==='bw'||(!lifts.length&&W.length)){PL='bw';return vBody(`<div class="chips">${bwChip}${lifts.map(k=>`<button data-act="lift" data-k="${k}">${esc(LN[k]||k)}</button>`).join('')}</div>`)}
  if(!lifts.length){PTS=[];return`<h2 class="vh">Progress</h2><div class="chips">${bwChip}</div><div class="card empty"><p>Log a few workouts and your estimated 1RM for each lift will be charted here.</p></div>`}
  if(PL!=='bw'&&PL!=='coach'&&!lifts.includes(PL))PL=lifts.includes('squat')?'squat':lifts[0];
@@ -747,6 +776,7 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
  <div class="card"><b>Weights</b>
  <label class="fld"><span>Units</span><select data-in="pref" data-k="unit"><option value="lb"${P.unit==='lb'?' selected':''}>Pounds (lb)</option><option value="kg"${P.unit==='kg'?' selected':''}>Kilograms (kg)</option></select></label>
  <label class="fld"><span>Round weights to the nearest</span><span class="wu"><input inputmode="decimal" data-in="pref" data-k="round" value="${n2(P.round)}"><em>${P.unit}</em></span></label>
+ <a class="btn sm" href="#plates" style="margin-top:12px">Plate calculator and your plates</a>
  <label class="fld"><span>Bar weight (for the plate breakdown)</span><span class="wu"><input inputmode="decimal" data-in="pref" data-k="bar" value="${n2(P.bar)}"><em>${P.unit}</em></span></label>
  <label class="fld"><span>Rest timer</span><span class="wu"><input inputmode="numeric" data-in="pref" data-k="rest" value="${P.rest}"><em>sec</em></span></label>
  <p class="mut">Switching units converts your program numbers to the new unit.</p></div>
@@ -760,7 +790,7 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
  <details style="margin-top:10px"><summary>Restore from a backup</summary><p class="mut" style="margin:0 0 8px">Restoring replaces your programs and settings with the backup’s and adds its workouts to your history. To move from the Claude version: there, go to Settings and tap Copy backup, then paste it below.</p><label class="btn" style="width:100%">Choose a backup file<input type="file" accept=".json,application/json,text/plain" data-in="impf" hidden></label><p class="mut" style="margin:10px 0 6px">Or paste backup text:</p><textarea id="impt" rows="4" placeholder="Paste a backup here"></textarea><div style="margin-top:8px"><button class="btn sm" data-act="imp">Restore</button></div></details></div>
  <div class="card"><b>About</b><p class="mut" style="margin:4px 0 10px">Iron Log ${/^\d/.test(APP_VERSION)?'version '+APP_VERSION:'(test build)'}</p><div class="acts"><button class="btn" data-act="upd">Check for updates</button></div><p id="updmsg" class="mut" style="margin:8px 0 0" aria-live="polite"></p></div>`}
 
-const VIEWS={days:vDays,today:vToday,programs:vPrograms,history:vHistory,progress:vProgress,plates:vPlates,prefs:vPrefs};
+const VIEWS={days:vDays,coach:vCoachTab,today:vToday,programs:vPrograms,history:vHistory,progress:vProgress,plates:vPlates,prefs:vPrefs};
 const curView=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
 function render(){const v=curView();$('#main').innerHTML=VIEWS[v]();if(v==='history'&&HL){const id=HL;setTimeout(()=>{const el=document.getElementById('log_'+id);if(el)el.scrollIntoView({block:'center'});setTimeout(()=>{if(HL===id){HL=null;if(el)el.classList.remove('flash')}},2400)},60)}document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='days'?'programs':v)));
  if(RO){RO.disconnect();RO=null}if(v==='progress'&&$('#chart')){RO=new ResizeObserver(drawChart);RO.observe($('#chart'))}}
@@ -842,7 +872,10 @@ const ACT={
  async edSave(){const i=EDL?L.findIndex(x=>x.id===EDL.id):-1;if(i<0){EDL=null;render();return}L[i]=EDL;EDL=null;saveLocal();render();toast('Workout updated');await putLog(L[i])},delNo(){DEL=null;render()},
  async delYes(b){DEL=null;const l=L.find(x=>x.id===b.dataset.id),rw=canRewind(l);if(rw){P.progs[l.prog]=l.prev;if(P.draft&&P.draft.prog===l.prog)P.draft=null;saveP()}await delLog(b.dataset.id);render();if(rw)toast('Deleted, and the program is back to that session')},
  lift(b){PL=b.dataset.k;render()},
- coach(){PL='coach';SUM=null;if(location.hash==='#progress')render();else location.hash='#progress'},
+ coach(){CM='review';SUM=null;if(location.hash==='#coach')render();else location.hash='#coach'},
+ cmode(b){CM=b.dataset.m;render();scrollTo(0,0)},
+ cwmore(){CWN+=15;render()},
+ cwshare(b){const l=L.find(x=>x.id===b.dataset.id);if(!l)return;const t=coachTextOne(l);if(ACT.shareText)ACT.shareText(t);else{try{navigator.clipboard.writeText(t).then(()=>toast('Copied. Paste it into Claude.'),()=>toast('Couldn’t copy'))}catch(e){toast('Couldn’t copy')}}},
  failtag(b){const d=P.draft;if(!d)return;const e=d.ex[+b.dataset.e];if(!e)return;e.fail=e.fail===b.dataset.c?'':b.dataset.c;saveP();render()},
  feel(b){const d=P.draft;if(!d)return;const v=+b.dataset.v;d.feel=d.feel===v?0:v;saveP();render()},
  addopen(){XS.mode='add';XS.scope='today';XS.q='';$('#xsheet').hidden=false;xDraw();$('#xsheet .rsp').scrollTop=0},
@@ -944,7 +977,7 @@ function hcCard(){if(!HWP)return'';const st=HCS,ok=st&&st.available,con=ok&&st.g
 Object.assign(ACT,{async hcconnect(){if(!HWP)return;const st=await hcRefresh();if(!st||!st.available){if(st&&st.needsUpdate)try{await HWP.openStore()}catch(e){}else toast('Health Connect isn’t available on this phone');render();return}
   try{const r=await HWP.requestPermission();await hcRefresh();if(r&&r.granted||HCS&&HCS.granted){P.hc=true;saveP();render();await hcSync(true)}else{render();toast('Iron Log needs permission to read Weight. Tap Connect to try again.')}}catch(e){toast('Couldn’t open Health Connect: '+(e&&e.message||e))}},
  hcsync(){hcSync(true)},async hcopen(){try{await HWP.openSettings()}catch(e){toast('Couldn’t open Health Connect')}},async hcstore(){try{await HWP.openStore()}catch(e){toast('Couldn’t open the Play Store')}}});
-Object.assign(ACT,{async cshare(){const txt=coachText();if(SHR){try{await SHR.share({title:'Iron Log training summary',text:txt,dialogTitle:'Send to Claude'});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}ACT.ccopy()}});
+Object.assign(ACT,{async shareText(txt){if(SHR){try{await SHR.share({title:'Iron Log workout',text:txt,dialogTitle:'Send to Claude'});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}try{await navigator.clipboard.writeText(txt);toast('Copied. Paste it into Claude.')}catch(e){toast('Couldn’t share')}},async cshare(){const txt=coachText();if(SHR){try{await SHR.share({title:'Iron Log training summary',text:txt,dialogTitle:'Send to Claude'});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}ACT.ccopy()}});
 /* updates: the app checks GitHub for a newer build */
 let UPD={t:0,tag:'',later:''};try{UPD={...UPD,...JSON.parse(localStorage.getItem('ironlog.upd')||'{}')}}catch(e){}
 const vnum=v=>String(v||'').replace(/^v/,'').split('.').map(x=>parseInt(x,10)||0),newer=(a,b)=>{const x=vnum(a),y=vnum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
