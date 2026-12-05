@@ -351,6 +351,20 @@ const PROGS=[
   if(n===0&&e.key==='deadlift'){ps.w.deadlift+=incLow();msg.push('Deadlift 5RM → '+fw(ps.w.deadlift))}
   if(n===2&&e.key.startsWith('i_')){ps.w[e.lift]+=incUp();msg.push(`${LN[e.lift]} 5RM → ${fw(ps.w[e.lift])}`)}
   if(n===2&&e.key==='clean'){ps.w.clean+=incUp();msg.push('Power clean → '+fw(ps.w.clean))}}}},
+{id:'sqp',per:3,days:['Volume day','Light day','Heavy day'],name:'Squat Priority',by:'Built for Iron Log',freq:'3 days/wk',len:'Ongoing',lvl:'Intermediate',
+ about:'Squat three times a week, all triples or less: Monday 5×3 volume, Wednesday light pause squats, Friday a new heavy-triple PR plus back-off sets. Bench is the only press, deadlifts stay moderate so they don’t eat into squat recovery, and there are no Olympic lifts. Weights go up every week you hit your PR.',
+ setup:['squat','bench','deadlift'].map(k=>({k,label:LN[k]+': estimated 1RM'})),
+ init:v=>({idx:0,w:{squat:rnd(v.squat*.88),bench:rnd(v.bench*.88),deadlift:rnd(v.deadlift*.8)},f:{}}),
+ fields:()=>[{k:'squat',label:'Squat heavy triple (3RM)'},{k:'bench',label:'Bench heavy triple (3RM)'},{k:'deadlift',label:'Deadlift 5-rep weight'}],
+ session(ps){const n=ps.idx%3,wk=Math.floor(ps.idx/3),w=ps.w,i=incUp();let exs,label;
+  if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,3,rnd(w.squat*.9)),{lift:'squat',slot:'squat'}),ex('v_bench',LN.bench,mk(5,3,rnd(w.bench*.9)),{lift:'bench',slot:'press'}),ex('acc:Barbell row','Barbell row',mk(3,5,P.mem['Barbell row']||0),{acc:1,tag:'Assistance',slot:'row'})]}
+  else if(n===1){label='Light day';exs=[ex('p_squat','Pause squat',mk(3,3,rnd(w.squat*.75)),{lift:'squat',slot:'squat'}),ex('c_bench','Close-grip bench press',mk(3,5,rnd(w.bench*.75)),{lift:'bench',slot:'press'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift),{lift:'deadlift',slot:'deadlift'}),ex('acc:Chin-up','Chin-up',mk(3,5,P.mem['Chin-up']||0,true),{acc:1,tag:'Assistance',slot:'chin'})]}
+  else{label='Heavy day';exs=[ex('h_squat',LN.squat,mk(1,3,w.squat+i),{lift:'squat',tag:'PR',slot:'squat'}),ex('b_squat',LN.squat,mk(2,3,rnd(w.squat*.9)),{lift:'squat',tag:'Back-off',slot:'backoff'}),ex('h_bench',LN.bench,mk(1,3,w.bench+i),{lift:'bench',tag:'PR',slot:'press'}),ex('rdl','Romanian deadlift',mk(3,6,rnd(w.deadlift*.8)),{slot:'rdl'})]}
+  return{label,sub:`Week ${wk+1}`,ex:exs}},
+ advance(ps,d,msg){const n0=ps.idx%3;ps.f=ps.f||{};const i=incUp();for(const e of d.ex){const n=e.od??n0,l=e.lift;
+  const pr=(n===2&&(e.key==='h_squat'||e.key==='h_bench'))||(n===1&&e.key==='deadlift');if(!pr||!(l in ps.w))continue;
+  if(hit(e)){ps.f[l]=0;ps.w[l]+=i;msg.push(l==='deadlift'?`Deadlift → ${fw(ps.w.deadlift)} next week`:`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}`)}
+  else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
 {id:'smolovjr',name:'Smolov Jr',by:'Sergey Smolov (adapted)',freq:'4 days/wk',len:'3 weeks',lvl:'Advanced peaking',
  about:'A short, hard specialization block for one lift: four days a week at 70–85% with weight added each week. Retest your max after week 3, and keep everything else light.',
  setup:[{k:'lift',label:'Lift to specialize',sel:['squat','bench']},{k:'max',label:'Current 1RM'}],
@@ -633,6 +647,7 @@ function liftSessions(lift,days){const t0=Date.now()-days*864e5,out=[];for(let q
   const work=b.sets.filter(z=>!z.x);let e=0;for(const z of work)if(z.done&&+z.reps>0&&+z.reps<=12&&+z.w>0)e=Math.max(e,e1(cv(+z.w,l.unit),+z.reps));
   out.push({ts:l.ts,e1:e,missed:work.some(z=>!z.done||+z.reps<z.r),fail:b.fail||'',sum:sumSets(b.sets,l.unit),feel:l.feel||0})}return out}
 function stallAdvice(pid,name){return({ss:`Starting Strength’s session-to-session progression has run its course for ${name.toLowerCase()}. That’s normal after a few months. The usual next step is an intermediate program that progresses weekly: Texas Method if you like sets of 5, or GZCLP if you’d rather have heavy triples with more volume. Your numbers carry over.`,
+ sqp:`When the Friday triple keeps stalling, weekly PRs have run their course. Drop the back-off sets for a week, then try heavy doubles instead of triples on Friday (same progression), or run a peaking block like Smolov Jr and retest your max.`,
  texas:`When Texas Method stalls again and again, a new 5-rep PR every week has become too much to recover from. Either move to 5/3/1, which progresses monthly, or keep Texas Method but alternate your Friday 5RM with a heavy triple or double the following week.`,
  gzclp:`When a lift keeps cycling through all three T1 stages, it needs slower progression. 5/3/1 Boring But Big is the usual next step: monthly increases from a training max.`,
  '531bbb':`On 5/3/1, repeated misses mean the training max is set too high. Reset it to about 90% of a recent estimated max (Settings → your numbers) and build back up. Wendler’s rule is to start light and progress slowly.`})[pid]||`Back the weight off about 10%, rebuild over a few weeks, and look at sleep, food and stress.`}
@@ -641,7 +656,7 @@ function bwRate(){const t0=Date.now()-28*864e5,pts=W.filter(w=>w.ts>=t0);if(pts.
  const perWkKg=num/den*7*864e5;return{kgwk:perWkKg,pct:perWkKg/my*100}}
 function coachReview(){const now=Date.now(),D=864e5,items=[],pg=PG[P.active],u=P.unit;
  if(L.length<3)return{head:'Log a few workouts and the coach will start spotting patterns.',items:[]};
- const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
+ const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,sqp:3,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
  let anyStall=false,missN=0;
  if(now-first>=14*D&&d14<per*2*.7)items.push({pri:1,kind:'warn',title:'Consistency is the first fix',body:`You trained ${d14} time${d14===1?'':'s'} in the last 2 weeks, against about ${per*2} planned. Progression relies on regular sessions; missing them is the most common reason lifts stall. Pick training days you can keep, even if a session has to be short.`});
  for(const lift of ['squat','bench','deadlift','ohp']){const S=liftSessions(lift,56);if(S.length<2)continue;const name=LN[lift];missN+=S.filter(x=>x.missed&&now-x.ts<=14*D).length;
