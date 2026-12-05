@@ -295,8 +295,8 @@ const KG=2.20462,cv=(w,u)=>!u||u===P.unit?+w:u==='kg'?w*KG:w/KG;
 const PROGS=[
 {id:'ss',per:2,days:['Workout A','Workout B'],name:'Starting Strength',by:'Mark Rippetoe',freq:'3 days/wk',len:'Ongoing',lvl:'Beginner',
  about:'Novice linear progression. Two alternating workouts; add weight every session you hit all your reps. Three misses at the same weight drop it 10%.',
- setup:['squat','bench','ohp','deadlift','clean'].map(k=>({k,label:LN[k]+(k==='clean'?': starting work weight. Leave blank to deadlift on both days':': starting work weight'),opt:k==='clean'?1:0})),
- init:v=>{const w={};for(const k in v)w[k]=rnd(v[k]);return{idx:0,w,f:{}}},
+ setup:[...['squat','bench','ohp','deadlift'].map(k=>({k,label:LN[k]+': estimated 1RM'})),{k:'clean',label:'Power clean: starting work weight. Leave blank to deadlift on both days',opt:1}],
+ init:v=>{const w={};for(const k in v)w[k]=k==='clean'?rnd(v[k]):rnd(v[k]*.8);return{idx:0,w,f:{}}},
  fields:ps=>Object.keys(ps.w).map(k=>({k,label:LN[k]+' work weight'})),
  session(ps){const A=ps.idx%2===0,m=(k,s,r)=>ex(k,LN[k],mk(s,r,ps.w[k]));
   return{label:A?'Workout A':'Workout B',sub:'Session '+(ps.idx+1),ex:A?[m('squat',3,5),m('bench',3,5),m('deadlift',1,5)]:[m('squat',3,5),m('ohp',3,5),{...(ps.w.clean>0?m('clean',5,3):m('deadlift',1,5)),slot:'pull'}]}},
@@ -337,8 +337,8 @@ const PROGS=[
  roll(ps,msg){const day=ps.idx%4,wk=Math.floor(ps.idx/4)%4;if(day===3&&wk===3){const mi=ps.miss||{};for(const k in ps.w)ps.w[k]=mi[k]?rnd(ps.w[k]*.9):ps.w[k]+inc(k);ps.miss={};msg.push('New cycle. Training maxes: '+Object.keys(ps.w).map(k=>`${LN[k]} ${fw(ps.w[k])}${mi[k]?' (reset)':''}`).join(', '))}}},
 {id:'texas',per:3,days:['Volume day','Recovery day','Intensity day'],alt:{press:'Bench or overhead press (swaps weekly)'},name:'Texas Method',by:'Rippetoe & Kilgore',freq:'3 days/wk',len:'Ongoing',lvl:'Intermediate',
  about:'Weekly progression: Monday volume (5×5 at 90%), Wednesday light recovery, Friday a new 5-rep PR. Bench and press swap heavy and light weeks.',
- setup:[...['squat','bench','ohp','deadlift'].map(k=>({k,label:LN[k]+': current 5RM'})),{k:'clean',label:'Power clean: 3-rep work weight',opt:1}],
- init:v=>({idx:0,w:{...v}}),
+ setup:[...['squat','bench','ohp','deadlift'].map(k=>({k,label:LN[k]+': estimated 1RM'})),{k:'clean',label:'Power clean: 3-rep work weight',opt:1}],
+ init:v=>{const w={};for(const k in v)w[k]=k==='clean'?v[k]:rnd(v[k]*.86);return{idx:0,w}},
  fields:ps=>Object.keys(ps.w).map(k=>({k,label:LN[k]+(k==='clean'?' work weight':' 5RM')})),
  session(ps){const n=ps.idx%3,wk=Math.floor(ps.idx/3),A=wk%2===0,hp=A?'bench':'ohp',lp=A?'ohp':'bench',w=ps.w;let exs,label;
   if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,5,rnd(w.squat*.9)),{lift:'squat',slot:'squat'}),ex('v_'+hp,LN[hp],mk(5,5,rnd(w[hp]*.9)),{lift:hp,slot:'press'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift+incLow()),{lift:'deadlift',tag:'PR',slot:'deadlift'})]}
@@ -534,13 +534,21 @@ function vToday(){let h='';
   :`<div class="acts"><button class="btn pri big" data-act="finish">Finish workout</button><button class="btn" data-act="skip">Skip this session</button></div>`;
  return h}
 
+function histE1(lift){const now=Date.now();let b=0;for(const l of L)if(now-l.ts<=180*864e5)b=Math.max(b,bestE1(l,lift));return b?rnd(b):0}
+function suLift(f,v){return f.k==='max'?(v.lift||'squat'):f.k}
+function suFirst(p,v){const out={};let ps;try{ps=p.init({...v})}catch(_){return out}const n=Math.min(16,(p.per||1)*2);
+ for(let i=0;i<n;i++){let d;try{d=p.session({...clone(ps),idx:i})}catch(_){break}if(!d)break;for(const x of d.ex){const l=x.lift||x.key;if(x.acc||out[l]||!x.sets.length)continue;const ws=x.sets.map(z=>+z.w||0),top=Math.max(...ws),tz=x.sets[ws.indexOf(top)],pl=tz.r+(x.sets.some(z=>z.a)?'+':'');out[l]=ws.every(w=>w===top)&&x.sets.every(z=>z.r===x.sets[0].r)?x.sets.length+'×'+pl+' at '+fw(top):`${x.sets.length} sets, top ${pl} at ${fw(top)}`}}return out}
+function suVals(p){const v={};for(const f of p.setup){const el=$('#su_'+f.k);if(!el)continue;if(f.sel){v[f.k]=el.value;continue}const n=parseFloat(el.value);v[f.k]=n>0?n:0}return v}
+function suPrevTxt(p,f,v,fs){if(f.sel||!(v[f.k]>0))return'';const t=fs[suLift(f,v)];return t?'First workout: '+t:''}
+function suPrev(){const p=PG[SETUP];if(!p)return;const v=suVals(p),fs=suFirst(p,v);for(const f of p.setup){const el=$('#sp_'+f.k);if(el)el.textContent=suPrevTxt(p,f,v,fs)}}
 function vPrograms(){return`<h2 class="vh">Programs</h2><p class="mut" style="margin:0">Weights are in ${P.unit} and rounded to ${n2(P.round)} ${P.unit}. Change this in Settings before you start.</p>`+PROGS.map(p=>{
  const has=!!P.progs[p.id],act=P.active===p.id;
  const cus=p.per&&has?`<button class="btn sm" data-act="lay" data-id="${p.id}">${P.lay&&P.lay[p.id]?'Days: customized':'Customize days'}</button>`:'';
  let btns=act?`<span class="run">Running now</span><a class="btn sm" href="#today">Go to today</a>${cus}<button class="btn sm" data-act="setup" data-id="${p.id}">Start over</button>`:has?`<button class="btn sm pri" data-act="resume" data-id="${p.id}">Resume</button>${cus}<button class="btn sm" data-act="setup" data-id="${p.id}">Start over</button>`:`<button class="btn sm pri" data-act="setup" data-id="${p.id}">Set up</button>`;
- const form=SETUP===p.id?`<div style="margin-top:6px">${p.setup.map(f=>f.sel?`<label class="fld"><span>${esc(f.label)}</span><select id="su_${f.k}">${f.sel.map(o=>`<option value="${o}">${LN[o]}</option>`).join('')}</select></label>`
-  :`<label class="fld"><span>${esc(f.label)}${f.opt?' (optional)':''}</span><span class="wu"><input id="su_${f.k}" inputmode="decimal" placeholder="0"><em>${P.unit}</em></span></label>`).join('')}
-  <p class="err" id="su_err"></p><div class="row"><button class="btn pri" data-act="start" data-id="${p.id}">Start ${esc(p.name)}</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div>`:'';
+ let form='';if(SETUP===p.id){const pv={},src={};for(const f of p.setup){if(f.sel){pv[f.k]=f.sel[0];continue}const r1=/1RM/.test(f.label),h=r1?histE1(suLift(f,pv)):0;pv[f.k]=h;if(h)src[f.k]=1}const fs=suFirst(p,pv),any1=p.setup.some(f=>/1RM/.test(f.label));
+ form=`<div style="margin-top:6px">${any1?`<p class="hint" style="margin:0 0 6px">Enter your <b style="color:inherit">max for one rep</b>, not a working weight. The program works out your sets from it. Don't know it? Weight × (1 + reps ÷ 30) from a recent hard set, e.g. 315×2 ≈ 336.</p>`:''}${p.setup.map(f=>f.sel?`<label class="fld"><span>${esc(f.label)}</span><select id="su_${f.k}" data-in="su">${f.sel.map(o=>`<option value="${o}">${LN[o]}</option>`).join('')}</select></label>`
+  :`<label class="fld"><span>${esc(f.label)}${f.opt?' (optional)':''}</span><span class="wu"><input id="su_${f.k}" data-in="su" inputmode="decimal" placeholder="0" value="${pv[f.k]>0?n2(pv[f.k]):''}"><em>${P.unit}</em></span><span class="hint" id="sp_${f.k}">${suPrevTxt(p,f,pv,fs)}</span>${src[f.k]?`<span class="hint">Filled in from your logs (best estimate, last 6 months)</span>`:''}</label>`).join('')}
+  <p class="err" id="su_err"></p><div class="row"><button class="btn pri" data-act="start" data-id="${p.id}">Start ${esc(p.name)}</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div>`}
  return`<article class="card pg" id="pg_${p.id}"><h3>${esc(p.name)}</h3><div class="mut">${esc(p.by)}</div><div class="chips"><span>${p.freq}</span><span>${p.len}</span><span>${p.lvl}</span></div><p>${esc(p.about)}</p>${SETUP===p.id?form:`<div class="row">${btns}</div>`}</article>`}).join('')}
 
 function edHTML(l){const u=esc(l.unit||P.unit);return`<div class="edl">${l.ex.map((e,i)=>`<div class="edx"><b>${esc(e.name)}</b>${e.sets.map((s,j)=>`<div class="eds"><span class="n">${j+1}</span><span class="wu"><input inputmode="decimal" data-in="ed" data-f="w" data-e="${i}" data-s="${j}" value="${s.w>0?n2(s.w):''}" placeholder="BW" aria-label="${esc(e.name)} set ${j+1} weight"><em>${u}</em></span><span class="by">×</span><input inputmode="numeric" data-in="ed" data-f="reps" data-e="${i}" data-s="${j}" value="${s.done&&s.reps>0?s.reps:''}" placeholder="missed" aria-label="${esc(e.name)} set ${j+1} reps"></div>`).join('')}</div>`).join('')}
@@ -927,7 +935,7 @@ const ACT={
 function showC(t){const a=$('#ctext');if(a){a.hidden=false;a.value=t;a.select();toast('Copy the text in the box')}}
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){ev.preventDefault();ACT[b.dataset.act](b)}});
-document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)return;const d=P.draft;
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)return;if(k==='su'){suPrev();return}const d=P.draft;
  if((k==='w'||k==='reps')&&d){const s=d.ex[+t.dataset.e].sets[+t.dataset.s];if(k==='w'){const old=+s.w,nw=parseFloat(t.value)||0,ss=d.ex[+t.dataset.e].sets;s.w=nw;for(let j=+t.dataset.s+1;j<ss.length;j++){const x=ss[j];if(!x.done&&+x.w===old){x.w=nw;const el=document.querySelector(`input[data-in=w][data-e="${t.dataset.e}"][data-s="${j}"]`);if(el)el.value=nw>0?n2(nw):''}}const ee=d.ex[+t.dataset.e],pe=document.getElementById('pl'+t.dataset.e);if(pe){const tp=Math.max(...ee.sets.map(x=>+x.w||0));pe.innerHTML=isBar(ee)&&tp>0?plateHTML(tp):''}if(+t.dataset.s===0&&!(ee.wu||[]).some(w=>w.done)){refreshWU(d);d.ex.forEach((x,q)=>{const c=document.getElementById('wu'+q);if(c)c.innerHTML=wuRows(x,q)})}}else s.reps=t.value.replace(/[^0-9]/g,'');saveP()}
  else if(k==='ed'&&EDL){const x=EDL.ex[+t.dataset.e].sets[+t.dataset.s];if(t.dataset.f==='w')x.w=Math.max(0,parseFloat(t.value)||0);else{const n=parseInt(t.value.replace(/[^0-9]/g,''),10)||0;x.reps=n;x.done=n>0}}
  else if(k==='edn'&&EDL){EDL.notes=t.value}
