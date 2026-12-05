@@ -288,6 +288,8 @@ const BARL=new Set(['squat','bench','deadlift','ohp','clean']);
 const inc=k=>UPPER.has(k)?incUp():incLow();
 const mk=(n,r,w,am)=>Array.from({length:n},(_,i)=>({w,r,a:!!am&&i===n-1}));
 const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,sets});
+/* PR sets: prescribed sets must be hit; the heaviest completed set at full reps (extras included) becomes the new number */
+const prHit=e=>{const m=e.sets.filter(s=>!s.x),r=(m[0]||e.sets[0]||{}).r||1,ok=m.length>0&&hit({...e,sets:m});let best=0;if(!e.sw)for(const s of[...e.sets,...(e.xs||[])])if(s.done&&+s.reps>=r&&+s.w>best)best=+s.w;return{ok,best:rnd(best)}};
 const hit=e=>e.sets.every(s=>s.done&&(+s.reps)>=s.r&&!(+s.w<(+s.p||0)-1e-9));
 const KG=2.20462,cv=(w,u)=>!u||u===P.unit?+w:u==='kg'?w*KG:w/KG;
 
@@ -346,10 +348,9 @@ const PROGS=[
   else{label='Intensity day';exs=[ex('i_squat',LN.squat,mk(1,5,w.squat+incUp()),{lift:'squat',tag:'PR',slot:'squat'}),ex('i_'+hp,LN[hp],mk(1,5,w[hp]+incUp()),{lift:hp,tag:'PR',slot:'press'})];if(w.clean)exs.push(ex('clean',LN.clean,mk(5,3,w.clean),{lift:'clean',slot:'clean'}))}
   return{label,sub:`Week ${wk+1} · ${A?'Bench':'Press'} heavy`,ex:exs}},
  advance(ps,d,msg){const n0=ps.idx%3;ps.f=ps.f||{};for(const e of d.ex){const n=e.od??n0,pr=(n===0&&e.key==='deadlift')||(n===2&&e.key.startsWith('i_')),l=e.lift;
-  if(pr&&!hit(e)){ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three missed PRs in a row, 5RM reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: PR missed, same attempt next time (miss ${ps.f[l]} of 3)`);continue}
-  if(!hit(e))continue;if(pr)ps.f[l]=0;
-  if(n===0&&e.key==='deadlift'){ps.w.deadlift+=incLow();msg.push('Deadlift 5RM → '+fw(ps.w.deadlift))}
-  if(n===2&&e.key.startsWith('i_')){ps.w[e.lift]+=incUp();msg.push(`${LN[e.lift]} 5RM → ${fw(ps.w[e.lift])}`)}
+  const ph=pr?prHit(e):null;if(pr&&!ph.ok){ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three missed PRs in a row, 5RM reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: PR missed, same attempt next time (miss ${ps.f[l]} of 3)`);continue}
+  if(pr){ps.f[l]=0;const tgt=ps.w[l]+(e.key==='deadlift'?incLow():incUp()),up=ph.best>tgt;ps.w[l]=up?ph.best:tgt;msg.push(`${LN[l]} 5RM → ${fw(ps.w[l])}`+(up?` (you lifted ${fw(ph.best)}, more than the ${fw(tgt)} planned)`:''));continue}
+  if(!hit(e))continue;
   if(n===2&&e.key==='clean'){ps.w.clean+=incUp();msg.push('Power clean → '+fw(ps.w.clean))}}}},
 {id:'sqp',per:3,days:['Volume day','Light day','Heavy day'],name:'Squat Priority',by:'Built for Iron Log',freq:'3 days/wk',len:'Ongoing',lvl:'Intermediate',
  about:'Squat three times a week, all triples or less: Monday 5×3 volume, Wednesday light pause squats, Friday a new heavy-triple PR plus back-off sets. Bench is the only press, deadlifts stay moderate so they don’t eat into squat recovery, and there are no Olympic lifts. Weights go up every week you hit your PR.',
@@ -363,7 +364,7 @@ const PROGS=[
   return{label,sub:`Week ${wk+1}`,ex:exs}},
  advance(ps,d,msg){const n0=ps.idx%3;ps.f=ps.f||{};const i=incUp();for(const e of d.ex){const n=e.od??n0,l=e.lift;
   const pr=(n===2&&(e.key==='h_squat'||e.key==='h_bench'))||(n===1&&e.key==='deadlift');if(!pr||!(l in ps.w))continue;
-  if(hit(e)){ps.f[l]=0;ps.w[l]+=i;msg.push(l==='deadlift'?`Deadlift → ${fw(ps.w.deadlift)} next week`:`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}`)}
+  const h=prHit(e);if(h.ok){ps.f[l]=0;const tgt=ps.w[l]+i,up=h.best>tgt;ps.w[l]=up?h.best:tgt;const why=up?` (you lifted ${fw(h.best)}, more than the ${fw(tgt)} planned)`:'';msg.push(l==='deadlift'?`Deadlift → ${fw(ps.w.deadlift)}${why}, next week adds ${fw(i)}`:`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}${why}`)}
   else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
 {id:'smolovjr',name:'Smolov Jr',by:'Sergey Smolov (adapted)',freq:'4 days/wk',len:'3 weeks',lvl:'Advanced peaking',
  about:'A short, hard specialization block for one lift: four days a week at 70–85% with weight added each week. Retest your max after week 3, and keep everything else light.',
@@ -850,7 +851,7 @@ function beep(){try{const a=RT.ac;if(!a)return;[0,.35].forEach(dt=>{const o=a.cr
 
 /* ---------- actions ---------- */
 async function doFinish(){const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
- pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added).map(x=>({...x,sets:x.sets.filter(t=>!t.x)}))},msg);ps.idx++;
+ pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added).map(x=>({...x,sets:x.sets.filter(t=>!t.x),xs:x.sets.filter(t=>t.x)}))},msg);ps.idx++;
  for(const x of d.ex)if(x.sw&&x.orig&&x.sets[0]){const o=+x.orig.w[0]||0,u=+x.sets[0].w||0;if(o>0&&u>0){const r=+(u/o).toFixed(4);P.xr=P.xr||{};P.xr[x.sw+'|'+(x.lift||x.orig.name)]=r;const m=P.swp&&P.swp[P.active];if(!x.once&&m&&m[x.key]&&m[x.key].n===x.sw)m[x.key].r=r}}
  const low=[...new Set(d.ex.filter(e=>!e.acc&&e.tag!=='T3'&&e.sets.some(s=>!s.x&&s.done&&+s.w<(+s.p||0)-1e-9)).map(e=>e.name))];
  if(low.length&&pg.id!=='531bbb'&&pg.id!=='smolovjr')msg.push(`${low.join(', ')}: lighter than prescribed, so it doesn’t count toward progression`);
