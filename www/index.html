@@ -51,6 +51,15 @@ main{max-width:720px;margin:0 auto;padding:16px max(16px,4vw) 24px;display:grid;
 .wu em{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:500 12px Inter,sans-serif;color:var(--mut);font-style:normal;pointer-events:none}
 .set input{font:600 21px 'Barlow Condensed',sans-serif;width:100%;height:44px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:0 8px;text-align:center}
 .wu input{padding-right:24px}
+.upn{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;align-items:center;gap:8px;margin-bottom:-4px}
+.upn .mut{text-align:center;font-size:12px}
+.upn .btn{padding-left:6px;padding-right:6px}
+.hero.up{background:repeating-linear-gradient(135deg,var(--iron),var(--iron) 12px,#20232a 12px,#20232a 24px)}
+.upl .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}
+.upl .r:first-child{border-top:0}
+.upl .r span{text-align:right;font-variant-numeric:tabular-nums}
+.slide-l{animation:sl .18s ease-out}.slide-r{animation:sr .18s ease-out}
+@keyframes sl{from{transform:translateX(24px);opacity:.4}}@keyframes sr{from{transform:translateX(-24px);opacity:.4}}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -522,6 +531,21 @@ function getDraft(){const pg=PG[P.active],ps=P.progs[P.active];if(!pg||!ps)retur
  P.draft={prog:P.active,idx:ps.idx,label:s.label,sub:s.sub,started:0,notes:'',ex:s.ex.map(e=>({...e,sets:e.sets.map(x=>({w:x.w,p:x.w,r:x.r,a:!!x.a,reps:String(x.r),done:false}))}))};
  refreshWU(P.draft);return P.draft}
 
+let PV=0,PVD=0;
+/* project the program forward k sessions, assuming every prescribed set is hit */
+function project(k){const pg=PG[P.active];if(!pg||!P.progs[P.active])return null;const ps=clone(P.progs[P.active]);
+ try{for(let i=0;i<k;i++){const d=build(pg,ps);if(!d)return null;const ex=d.ex.filter(x=>!x.added).map(x=>({...x,sets:x.sets.map(t=>({w:t.w,p:t.w,r:t.r,a:!!t.a,reps:String(t.r),done:true})),xs:[]}));pg.advance(ps,{...d,ex},[]);ps.idx++}
+  const s=build(pg,ps);return s?{s,ps}:null}catch(_){return null}}
+function upSets(e){const g=[];for(const t of e.sets){const l=g[g.length-1],w=+t.w||0;if(l&&l.w===w&&l.r===t.r){l.n++;l.a=l.a||!!t.a}else g.push({w,r:t.r,a:!!t.a,n:1})}
+ return g.map(x=>`${x.n}×${x.r}${x.a?'+':''} @ ${x.w>0?fw(x.w):(e.acc||e.added?'your weight':'BW')}`).join(', ')}
+function upNav(){const nx=PV<24&&(PV===0||!!project(PV));return`<div class="upn"><button class="btn sm ghost" data-act="upn" data-d="-1" ${PV?'':'disabled'} aria-label="Previous session">‹ ${PV===1?'Today':'Back'}</button><span class="mut">${PV?(PV===1?'Next session':`${PV} sessions ahead`):'Swipe to see what’s coming'}</span><button class="btn sm ghost" data-act="upn" data-d="1" ${nx?'':'disabled'} aria-label="Next session">Next ›</button></div>`}
+function upView(){const pg=PG[P.active],r=project(PV),an=PVD>0?' slide-l':PVD<0?' slide-r':'';
+ if(!r)return upNav()+`<div class="card empty${an}"><h2>End of the block</h2><p>${esc(pg.name)} finishes before this. Retest your max after the last session.</p></div>`;
+ const{s}=r;return upNav()+`<section class="hero up${an}"><div class="pn">${esc(pg.name)} · Coming up</div><h1>${esc(s.label)}</h1><div class="sub">${esc(s.sub)}</div></section>
+ <div class="card upl${an}">${s.ex.map(x=>`<div class="r"><b>${x.tag?`<span class="tag">${esc(x.tag)}</span> `:''}${esc(x.name)}</b><span>${upSets(x)}</span></div>`).join('')||'<p class="mut">Nothing scheduled on this day.</p>'}</div>
+ <p class="hint" style="margin:0 4px">Assumes you hit every set before then. If you miss, or lift heavier on a PR day, the weights adjust. Warm-ups are added on the day.</p>
+ <button class="btn" data-act="up0">Back to today’s workout</button>`}
+function upGo(dir){if(!P.active||curView()!=='today')return;const n=Math.max(0,Math.min(24,PV+dir));if(n===PV)return;if(dir>0&&PV>0&&!project(PV))return;PVD=dir;PV=n;render();PVD=0;window.scrollTo(0,0)}
 function vToday(){let h='';
  if(SUM)h+=`<div class="card sum"><div class="sumh"><b>Workout saved</b><button class="btn sm ghost" data-act="dismiss">Close</button></div>${SUM.prs.length?`<p class="prs">${SUM.prs.map(esc).join('<br>')}</p>`:''}<ul>${SUM.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${SUM.coach&&SUM.coach.length?`<div class="coachn"><b>Coach</b><ul>${SUM.coach.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}<button class="lnk" data-act="coach">Coach review</button></div>`;
  h+=banners();
@@ -529,6 +553,8 @@ function vToday(){let h='';
  const pg=PG[P.active],d=getDraft();
  if(!d)return h+`<div class="card empty"><h2>${esc(pg.name)} complete</h2><p>That’s the whole block. Test your new max, then start the program again with it.</p><button class="btn pri" data-act="again" data-id="${pg.id}">Start again with new numbers</button></div>`;
  if(!d.ex.length)return h+`<div class="card empty"><h2>${esc(d.label)}: nothing scheduled</h2><p>You moved or removed everything from this day in ${esc(pg.name)}.</p><div class="acts"><button class="btn pri" data-act="skip">Go to the next session</button><a class="btn" href="#days">Change days</a></div></div>`;
+ if(PV>0)return h+upView();
+ h+=upNav();
  const tot=d.ex.reduce((a,e)=>a+e.sets.length,0),dn=d.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
  h+=`<section class="hero"><div class="pn">${esc(pg.name)}</div><h1>${esc(d.label)}</h1><div class="sub">${esc(d.sub)}</div><div class="meter"><i style="width:${tot?dn/tot*100:0}%"></i></div><div class="mt">${dn} of ${tot} sets done</div></section>`;
  h+=d.ex.map((e,i)=>{const top=Math.max(...e.sets.map(s=>+s.w||0));
@@ -850,7 +876,7 @@ if(!RT.set)RT.set=+P.rest||180;
 function beep(){try{const a=RT.ac;if(!a)return;[0,.35].forEach(dt=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,a.currentTime+dt);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dt+.3);o.connect(g).connect(a.destination);o.start(a.currentTime+dt);o.stop(a.currentTime+dt+.3)})}catch(e){}try{if(HAP){HAP.vibrate({duration:300});setTimeout(()=>HAP.vibrate({duration:300}),450)}else if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
 
 /* ---------- actions ---------- */
-async function doFinish(){const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
+async function doFinish(){PV=0;const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
  pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added).map(x=>({...x,sets:x.sets.filter(t=>!t.x),xs:x.sets.filter(t=>t.x)}))},msg);ps.idx++;
  for(const x of d.ex)if(x.sw&&x.orig&&x.sets[0]){const o=+x.orig.w[0]||0,u=+x.sets[0].w||0;if(o>0&&u>0){const r=+(u/o).toFixed(4);P.xr=P.xr||{};P.xr[x.sw+'|'+(x.lift||x.orig.name)]=r;const m=P.swp&&P.swp[P.active];if(!x.once&&m&&m[x.key]&&m[x.key].n===x.sw)m[x.key].r=r}}
  const low=[...new Set(d.ex.filter(e=>!e.acc&&e.tag!=='T3'&&e.sets.some(s=>!s.x&&s.done&&+s.w<(+s.p||0)-1e-9)).map(e=>e.name))];
@@ -884,12 +910,13 @@ const ACT={
  rstop(){stopRest();rsDraw()},
  rdef(){P.rest=RT.set;saveP();rsDraw();toast(`Rest after each set: ${mmss(RT.set)}`)},
  setup(b){SETUP=b.dataset.id;render()},cancel(){SETUP=null;render()},
- resume(b){stash();P.active=b.dataset.id;saveP();location.hash='#today'},
+ upn(b){upGo(+b.dataset.d)},up0(){PVD=-1;PV=0;render();PVD=0;window.scrollTo(0,0)},
+ resume(b){PV=0;stash();P.active=b.dataset.id;saveP();location.hash='#today'},
  again(b){const id=b.dataset.id;delete P.progs[id];P.active=null;P.draft=null;SETUP=id;saveP();location.hash='#programs'},
  start(b){const p=PG[b.dataset.id],v={};for(const f of p.setup){const el=$('#su_'+f.k);if(f.sel){v[f.k]=el.value;continue}const n=parseFloat(el.value);
    if(!(n>0)&&!f.opt){$('#su_err').textContent='Enter a number for '+f.label.split(':')[0]+'.';el.focus();return}
    if(n>(P.unit==='kg'?500:1100)){$('#su_err').textContent=`${n2(n)} ${P.unit} looks too high for ${f.label.split(':')[0]}. Check the number.`;el.focus();return}v[f.k]=n>0?n:0}
-  stash();if(P.dr)delete P.dr[p.id];P.progs[p.id]=p.init(v);P.active=p.id;P.draft=null;SETUP=null;SUM=null;saveP();location.hash='#today';render()},
+  PV=0;stash();if(P.dr)delete P.dr[p.id];P.progs[p.id]=p.init(v);P.active=p.id;P.draft=null;SETUP=null;SUM=null;saveP();location.hash='#today';render()},
  del(b){DEL=b.dataset.id;EDL=null;render()},
  edit(b){const l=L.find(x=>x.id===b.dataset.id);if(!l)return;EDL=clone(l);DEL=null;render()},
  edCancel(){EDL=null;render()},
@@ -951,6 +978,9 @@ const ACT={
 function showC(t){const a=$('#ctext');if(a){a.hidden=false;a.value=t;a.select();toast('Copy the text in the box')}}
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){ev.preventDefault();ACT[b.dataset.act](b)}});
+let SX=null;
+document.addEventListener('touchstart',ev=>{SX=null;if(curView()!=='today'||ev.touches.length!==1)return;if(ev.target.closest('input,textarea,select,[role=dialog],.chips,.pcw'))return;const t=ev.touches[0];SX={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
+document.addEventListener('touchend',ev=>{if(!SX)return;const t=ev.changedTouches[0],dx=t.clientX-SX.x,dy=t.clientY-SX.y,dt=Date.now()-SX.t;SX=null;if(dt<800&&Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!document.querySelector('[role=dialog]:not([hidden])'))upGo(dx<0?1:-1)},{passive:true});
 document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)return;if(k==='su'){suPrev();return}const d=P.draft;
  if((k==='w'||k==='reps')&&d){const s=d.ex[+t.dataset.e].sets[+t.dataset.s];if(k==='w'){const old=+s.w,nw=parseFloat(t.value)||0,ss=d.ex[+t.dataset.e].sets;s.w=nw;for(let j=+t.dataset.s+1;j<ss.length;j++){const x=ss[j];if(!x.done&&+x.w===old){x.w=nw;const el=document.querySelector(`input[data-in=w][data-e="${t.dataset.e}"][data-s="${j}"]`);if(el)el.value=nw>0?n2(nw):''}}const ee=d.ex[+t.dataset.e],pe=document.getElementById('pl'+t.dataset.e);if(pe){const tp=Math.max(...ee.sets.map(x=>+x.w||0));pe.innerHTML=isBar(ee)&&tp>0?plateHTML(tp):''}if(+t.dataset.s===0&&!(ee.wu||[]).some(w=>w.done)){refreshWU(d);d.ex.forEach((x,q)=>{const c=document.getElementById('wu'+q);if(c)c.innerHTML=wuRows(x,q)})}}else s.reps=t.value.replace(/[^0-9]/g,'');saveP()}
  else if(k==='ed'&&EDL){const x=EDL.ex[+t.dataset.e].sets[+t.dataset.s];if(t.dataset.f==='w')x.w=Math.max(0,parseFloat(t.value)||0);else{const n=parseInt(t.value.replace(/[^0-9]/g,''),10)||0;x.reps=n;x.done=n>0}}
@@ -1017,7 +1047,7 @@ function banners(){let h='';const hasUpd=/^\d/.test(APP_VERSION)&&UPD.tag&&newer
  if(NATIVE&&L.length>=3&&age>7*864e5&&P.bkSnooze!==new Date().toDateString())h+=`<div class="card bnr"><b>Back up your workouts</b><p class="mut">${P.lastBk?`Your last backup was ${Math.floor(age/864e5)} days ago.`:'You haven’t saved a backup yet.'} Everything lives on this phone, so losing it or uninstalling the app would erase your history.</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-act="bkSave">Save backup</button><button class="btn sm ghost" data-act="bkLater">Not today</button></div></div>`;
  return h}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.in!=='impf'||!t.files||!t.files[0])return;const f=t.files[0],rd=new FileReader();rd.onload=()=>{const a=$('#impt');if(a){a.value=String(rd.result||'');ACT.imp()}};rd.onerror=()=>toast('That file couldn’t be read');rd.readAsText(f)});
-if(APPP){APPP.addListener('backButton',()=>{if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
+if(APPP){APPP.addListener('backButton',()=>{if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='today'&&typeof PV!=='undefined'&&PV>0)return ACT.up0();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
  APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false);if(P.hc&&Date.now()-(+P.hcLast||0)>5*60000)hcSync(false);else if(curView()==='prefs')hcRefresh().then(()=>{const c=$('#hccard');if(c)c.outerHTML=hcCard()})}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
 if(HWP)setTimeout(()=>{if(P.hc)hcSync(false);else hcRefresh().then(()=>{if(curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard()}})},900);
