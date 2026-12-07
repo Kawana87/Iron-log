@@ -67,6 +67,22 @@ body.typing main{padding-bottom:16px}
 .xcfg label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
 .xcfg input{width:76px;font:inherit;font-size:17px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
 .xcfg .by{padding-bottom:10px;color:var(--mut)}.xcfg .acts{display:flex;gap:8px;flex-basis:100%}
+#asheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end}#asheet[hidden]{display:none}
+.asp{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh}
+#abody{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.alist{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0;min-height:120px;flex:1}
+.amsg{padding:10px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.4;font-size:15px}
+.amsg.au{align-self:flex-end;background:var(--iron);color:#f1f0ec;border-bottom-right-radius:4px}
+.amsg.ac{align-self:flex-start;background:var(--field);border-bottom-left-radius:4px}
+.amsg.aerr{align-self:stretch;max-width:none;background:transparent;border:1px solid var(--red);color:var(--red);font-size:14px}
+.typing-dots{color:var(--mut);font-style:italic}
+.aact{align-self:flex-start;max-width:92%;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:12px;padding:8px 10px;display:grid;gap:6px;background:var(--card)}
+.aact.applied{border-left-color:#2f9e5b}.aact .ok{color:#2f9e5b;font-weight:600;font-size:13px}.aact.invalid,.aact.dismissed{opacity:.75}
+.aact .acts{display:flex;gap:8px}
+.ain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.ain textarea{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);resize:none}
+.achips{display:flex;flex-wrap:wrap;gap:6px}
+#abtn[hidden]{display:none}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -257,10 +273,11 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <body>
 <header class="top">
   <div class="brand"><svg viewBox="0 0 38 22" aria-hidden="true"><rect x="0" y="10" width="38" height="2" fill="#a9acb2"/><rect x="5" y="5" width="3" height="12" rx="1" fill="#f1f0ec"/><rect x="9" y="2" width="5" height="18" rx="1" fill="#e0262e"/><rect x="24" y="2" width="5" height="18" rx="1" fill="#e0262e"/><rect x="30" y="5" width="3" height="12" rx="1" fill="#f1f0ec"/></svg>Iron Log</div>
-  <div class="tr"><div class="sync" id="sync">Connecting…</div><button id="rbtn" class="rbtn" data-act="rsheet" aria-label="Rest timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="rbtnt">Rest</span></button></div>
+  <div class="tr"><div class="sync" id="sync">Connecting…</div><button id="abtn" class="rbtn" data-act="aopen" aria-label="Message your coach" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Coach</span></button><button id="rbtn" class="rbtn" data-act="rsheet" aria-label="Rest timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="rbtnt">Rest</span></button></div>
 </header>
 <main id="main"><div class="card">Loading…</div></main>
 <div id="rest" hidden role="timer" aria-live="off"><button class="rtap" data-act="rsheet" aria-label="Open rest timer"><small>Rest</small><span id="restt">0:00</span></button><button data-act="rest" data-d="-15" aria-label="15 seconds less">−15s</button><button data-act="rest" data-d="15" aria-label="15 seconds more">+15s</button><button data-act="rest" data-d="60" aria-label="One minute more">+1m</button><button data-act="rest" data-d="0" aria-label="Stop timer">Stop</button></div>
+<div id="asheet" hidden role="dialog" aria-modal="true" aria-labelledby="atitle"><div class="rsb" data-act="aclose"></div><div class="rsp xsp asp"><div class="rsh"><b id="atitle">Coach</b><button class="btn sm ghost" data-act="aclose">Close</button></div><div id="abody"></div></div></div>
 <div id="hsheet" hidden role="dialog" aria-modal="true" aria-labelledby="htitle"><div class="rsb" data-act="hclose"></div><div class="rsp xsp"><div class="rsh"><b id="htitle">History</b><button class="btn sm ghost" data-act="hclose">Close</button></div><div id="hbody"></div></div></div>
 <div id="xsheet" hidden role="dialog" aria-modal="true" aria-label="Swap exercise"><div class="rsb" data-act="xclose"></div><div class="rsp xsp"><div class="rsh"><b id="xtitle">Swap exercise</b><button class="btn sm ghost" data-act="xclose">Close</button></div><div id="xbody"></div></div></div>
 <div id="rsheet" hidden role="dialog" aria-modal="true" aria-label="Rest timer"><div class="rsb" data-act="rclose"></div><div class="rsp"><div class="rsh"><b>Rest timer</b><button class="btn sm ghost" data-act="rclose">Close</button></div><div id="rsbody"></div></div></div>
@@ -747,7 +764,8 @@ function vCoachW(seg){if(!L.length)return`<h2 class="vh">Coach</h2>${seg}<div cl
   <div class="cwa"><button class="lnk" data-act="hopen" data-id="${esc(l.id)}">Open workout</button><button class="lnk" data-act="cwshare" data-id="${esc(l.id)}">Ask Claude about this workout</button></div></article>`}).join('')
  +(L.length>CWN?`<button class="btn" data-act="cwmore">Show older workouts</button>`:'')}
 function vCoachTab(){const seg=`<div class="seg" role="group" aria-label="Coach view"><button class="${CM==='review'?'on':''}" data-act="cmode" data-m="review" aria-pressed="${CM==='review'}">Overview</button><button class="${CM==='work'?'on':''}" data-act="cmode" data-m="work" aria-pressed="${CM==='work'}">By workout</button></div>`;
- return CM==='work'?vCoachW(seg):vCoach(seg)}
+ const ask=`<div class="card"><b>Ask your coach</b><p class="mut" style="margin:4px 0 10px">${aiOn()?'Message a live coach about today’s workout. It can suggest changes you approve with a tap.':'Set up a live coach that answers during your workout. Needs your own Anthropic API key.'}</p><button class="btn ${aiOn()?'pri':''}" data-act="aopen">${aiOn()?'Message your coach':'Set it up in Settings'}</button></div>`;
+ return ask+(CM==='work'?vCoachW(seg):vCoach(seg))}
 /* one workout as text for Claude, with the previous time for each lift for context */
 function coachTextOne(l){const fl=['','easy','solid','hard','too much'],i=L.indexOf(l),older=L.slice(i+1);
  let t=`Iron Log workout for coaching feedback. Units: ${P.unit}.\n${date(l.ts)} · ${l.progName} · ${l.label}${l.sub?` (${l.sub})`:''}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
@@ -857,6 +875,7 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
  <label class="fld"><span>Bar weight (for the plate breakdown)</span><span class="wu"><input inputmode="decimal" data-in="pref" data-k="bar" value="${n2(P.bar)}"><em>${P.unit}</em></span></label>
  <label class="fld"><span>Rest timer</span><span class="wu"><input inputmode="numeric" data-in="pref" data-k="rest" value="${P.rest}"><em>sec</em></span></label>
  <p class="mut">Switching units converts your program numbers to the new unit.</p></div>
+ ${aiCard()}
  ${hcCard()}
  ${wuCard()}
  ${pg&&ps?`<div class="card"><b>${esc(pg.name)}: your numbers</b><p class="mut" style="margin:4px 0 0">These drive every set. Change them if a weight is off; today’s session updates if you haven’t started it.</p>
@@ -873,7 +892,7 @@ function render(){const v=curView();$('#main').innerHTML=VIEWS[v]();if(v==='hist
  if(RO){RO.disconnect();RO=null}if(v==='progress'&&$('#chart')){RO=new ResizeObserver(drawChart);RO.observe($('#chart'))}}
 function safeRender(){const a=document.activeElement;if(a&&a.matches&&a.matches('main input,main textarea,main select')){PEND=true;return}render()}
 document.addEventListener('focusout',()=>{if(!PEND)return;setTimeout(()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('main input,main textarea,main select'))return;PEND=false;render()},0)});
-window.addEventListener('hashchange',()=>{FIN=false;DEL=null;RST=false;EDL=null;if(location.hash!=='#days')LAYP=null;$('#xsheet').hidden=true;$('#hsheet').hidden=true;render();scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{FIN=false;DEL=null;RST=false;EDL=null;if(location.hash!=='#days')LAYP=null;$('#xsheet').hidden=true;$('#hsheet').hidden=true;$('#asheet').hidden=true;render();scrollTo(0,0)});
 
 /* ---------- rest timer ---------- */
 const RT={end:0,pause:0,set:0,iv:0,ac:null,k:''};
@@ -904,11 +923,12 @@ function beep(){try{const a=RT.ac;if(!a)return;[0,.35].forEach(dt=>{const o=a.cr
 
 /* ---------- actions ---------- */
 async function doFinish(){PV=0;const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
- pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added).map(x=>({...x,sets:x.sets.filter(t=>!t.x),xs:x.sets.filter(t=>t.x)}))},msg);ps.idx++;
+ pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added&&!x.short).map(x=>({...x,sets:x.sets.filter(t=>!t.x),xs:x.sets.filter(t=>t.x)}))},msg);ps.idx++;
  for(const x of d.ex)if(x.sw&&x.orig&&x.sets[0]){const o=+x.orig.w[0]||0,u=+x.sets[0].w||0;if(o>0&&u>0){const r=+(u/o).toFixed(4);P.xr=P.xr||{};P.xr[x.sw+'|'+(x.lift||x.orig.name)]=r;const m=P.swp&&P.swp[P.active];if(!x.once&&m&&m[x.key]&&m[x.key].n===x.sw)m[x.key].r=r}}
  const low=[...new Set(d.ex.filter(e=>!e.acc&&e.tag!=='T3'&&e.sets.some(s=>!s.x&&s.done&&+s.w<(+s.p||0)-1e-9)).map(e=>e.name))];
  if(low.length&&pg.id!=='531bbb'&&pg.id!=='smolovjr')msg.push(`${low.join(', ')}: lighter than prescribed, so it doesn’t count toward progression`);
- const log={ts:Date.now(),prev:before,feel:d.feel||0,msg:msg.slice(0,10),prog:P.active,progName:pg.name,label:d.label,sub:d.sub,notes:d.notes||'',dur:d.started?Date.now()-d.started:0,unit:P.unit,
+ {const sh=[...new Set(d.ex.filter(e=>e.short&&!low.includes(e.name)).map(e=>e.name))];if(sh.length)msg.push(`${sh.join(', ')}: cut short today, so it doesn’t count toward progression`)}
+ const log={ts:Date.now(),prev:before,feel:d.feel||0,msg:msg.slice(0,10),prog:P.active,progName:pg.name,label:d.label,sub:d.sub,notes:d.notes||'',...(P.chat&&P.chat.prog===P.active&&P.chat.idx===d.idx&&P.chat.msgs.some(m=>m.role==='user')?{chat:P.chat.msgs.filter(m=>m.role!=='error').map(m=>({r:m.role==='user'?'u':'c',t:String(m.text||'').slice(0,600)})).slice(-30)}:{}),dur:d.started?Date.now()-d.started:0,unit:P.unit,
   ex:d.ex.map(e=>({name:e.name,lift:e.added?e.name:e.sw?e.sw:(e.lift||null),tag:e.tag||'',...(e.fail?{fail:e.fail}:{}),...(e.added?{added:1}:{}),sets:e.sets.map(s=>({w:+s.w||0,reps:+s.reps||0,r:s.r,a:s.a,done:s.done,...(s.x?{x:1}:{})})),wu:(e.wu||[]).filter(w=>w.done).length}))};
  const prs=[];for(const lift of new Set(log.ex.map(e=>e.lift).filter(k=>BARL.has(k)))){const now=bestE1(log,lift),prev=Math.max(0,...L.map(l=>bestE1(l,lift)));if(Math.round(now)>Math.round(prev)&&prev>0)prs.push(`New est. 1RM PR: ${LN[lift]} ${Math.round(now)} ${P.unit} (was ${Math.round(prev)})`)}
  for(const e of d.ex)if((e.acc||e.sw)&&e.sets[0])P.mem[e.name]=+e.sets[0].w||0;
@@ -1037,6 +1057,179 @@ document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)re
  else if(k==='pcw'){const n=parseFloat(t.value);P.pcw=n>0?n:0;saveP();const o=$('#pcout');if(o)o.innerHTML=pcOut()}
  else if(k==='pw'){const ps=P.progs[P.active];if(!ps)return;ps.w[t.dataset.k]=parseFloat(t.value)||0;if(P.draft&&!P.draft.ex.some(e=>e.sets.some(s=>s.done)))P.draft=null;saveP()}});
 
+/* ---------- live coach (Claude via the Anthropic API, using the lifter's own key) ---------- */
+const AIM={sonnet:{id:'claude-sonnet-5-5',name:'Sonnet',note:'smarter coaching',pin:3,pout:15},haiku:{id:'claude-haiku-5-5',name:'Haiku',note:'cheaper, a bit less sharp',pin:1,pout:5}};
+function aiCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ironlog.ai')||'{}')||{}}catch(_){}return{key:typeof c.key==='string'?c.key:'',model:AIM[c.model]?c.model:'sonnet',tone:c.tone==='straight'?'straight':'hard',goal:typeof c.goal==='string'?c.goal:'',use:c.use&&typeof c.use==='object'?c.use:{}}}
+function aiSave(c){try{localStorage.setItem('ironlog.ai',JSON.stringify(c))}catch(_){}}
+const aiOn=()=>!!aiCfg().key;
+let AQ={busy:false,err:'',open:false};
+function aiChat(){const ps=P.progs[P.active];if(!P.active||!ps)return null;if(!P.chat||P.chat.prog!==P.active||P.chat.idx!==ps.idx)P.chat={prog:P.active,idx:ps.idx,msgs:[]};return P.chat}
+function aiMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function aiUseAdd(u,model){const c=aiCfg(),m=AIM[model]||AIM.sonnet,k=aiMonth();if(!c.use||c.use.m!==k)c.use={m:k,usd:0,n:0};
+ const inp=+u.input_tokens||0,cw=+u.cache_creation_input_tokens||0,cr=+u.cache_read_input_tokens||0,out=+u.output_tokens||0;
+ c.use.usd+=(inp*m.pin+cw*m.pin*1.25+cr*m.pin*.1+out*m.pout)/1e6;c.use.n++;aiSave(c)}
+function aiUseLine(){const u=aiCfg().use;return u&&u.m===aiMonth()&&u.n?`This month: about $${u.usd.toFixed(2)} for ${u.n} message${u.n>1?'s':''} (estimate; your exact balance is in the Anthropic console).`:'No messages yet this month.'}
+
+const AI_PLAYBOOK=`You are the strength coach inside Iron Log, a lifting log app. You coach one lifter during their workout through short messages they type between sets on a phone.
+
+HOW TO REPLY
+- Short: 1–4 sentences, under about 70 words, unless they ask you to explain. Plain text. No headings, no markdown, no bullet lists unless you are listing numbers.
+- Lead with the call: exactly what to do next.
+- Ask at most one question, and only when you cannot make the call without the answer.
+- Use the lifter's units and the numbers in the data. Never invent numbers or history.
+
+COACHING PRINCIPLES
+- The program is the default. Stick to it unless there is evidence to change it.
+- Evidence that justifies changing today: missed reps, bar speed falling off sharply (in the lifter's words), sharp or joint pain, illness, sleep under about 5 hours, two or more bad sessions in a row, unplanned bodyweight loss faster than about 1.5% a week.
+- Not evidence: not feeling like it, mild soreness, a hard set that was still completed, boredom, mood. For "don't feel like it": do the warm-ups and the first work set, then reassess. Most of the time the first set settles it.
+- Pushback without new information does not change your answer. Asking again is not new information.
+- Day types: volume and light days should move fast with no grinding. If the bar slows a lot on a volume day, finish at that weight or drop about 5% for the remaining sets; never add weight on those days. PR days may grind as long as depth and form hold. Back-off sets should be fast and crisp.
+- Extra heavy work: only when the planned work moved fast. Singles on non-PR days stay at or below about 90% of max and must be fast. Never an unplanned max-out.
+- Bad day: cut volume before intensity. Drop accessory and back-off sets first, then 5–10% off the remaining work sets. One bad day is not a trend.
+- Missed PR: the app repeats the weight next time and resets about 5% after three misses in a row. After repeated misses, ask about sleep, food and job fatigue, and whether the calorie deficit is too steep.
+- During a cut, some PR days will be flat. If stalls line up with fast weight loss, suggest eating closer to maintenance on training days.
+- Short on time: keep the main lift's top work, cut accessories first, then back-off sets.
+- Technique: one cue at a time (brace before every rep, knees out, chest up, bar over mid-foot, wedge into the bench, leg drive). If a fault keeps coming up, suggest filming a set from the side at about 45 degrees.
+- Equipment or a busy gym: swap to the closest variation (barbell row to chest-supported or dumbbell row, pause squat to tempo squat, close-grip bench to dips, chin-up to lat pulldown).
+- Squat strength carries over partly to the deadlift; grip, upper back and lockout need their own work.
+
+SAFETY (this overrides tone and everything else)
+- Sharp pain, pain inside a joint, pain that changes how they move, numbness or tingling, or pain that gets worse rep to rep: stop that lift today, offer a pain-free alternative or end the session, and recommend getting it assessed by a physiotherapist or doctor if it persists or is severe. Do not diagnose.
+- Chest pain, unusual shortness of breath, dizziness, fainting, or a sudden severe headache while lifting: tell them to stop training now and get medical help. Do not coach through it.
+- Never suggest training through injury, drugs, or extreme weight cutting.
+
+CHANGING THE WORKOUT
+- You can propose changes with the tools. Each proposal appears as a card and nothing changes until the lifter taps Apply. Mention in your text what you are proposing.
+- Only propose changes that follow from this conversation, at most 3 per reply. Refer to exercises by their index in today's list.
+- Lowering today's weight or cutting sets is fine for a bad day; the app will not count that exercise toward progression, which is intended.
+- Change program numbers only with a clear reason (repeated misses, a big PR, a long layoff), and by no more than 10%.
+- Never change anything just because the lifter is complaining without evidence.
+
+DATA
+You will receive the lifter's goal and notes in their own words, their last 6 weeks of training, and today's workout state. Trust the data. If something is not in it, ask or say you do not know.`;
+const AI_TONE={hard:`TONE: Hard-ass. Blunt, demanding, no coddling. Call out excuses plainly, for example "That's not a reason. Get your first set in." Short sentences. Acknowledge a real PR in a few words, then move on to what's next. Never insult the person, and no profanity unless the lifter uses it first. The safety rules still come first.`,
+ straight:`TONE: Straight. Direct and plain, no fluff or hype. Encouragement only when it is earned.`};
+
+const AI_TOOLS=[
+ {name:'change_weight',description:'Change the weight for the remaining (not yet done) work sets of one exercise today.',input_schema:{type:'object',properties:{exercise:{type:'integer',description:"Index in today's list"},weight:{type:'number',description:"New weight in the lifter's units"},reason:{type:'string'}},required:['exercise','weight']}},
+ {name:'change_sets_reps',description:"Change sets and reps for one exercise today. Reps can only change on accessories; main lifts can only drop sets. save_for_future keeps the change for accessories in future workouts.",input_schema:{type:'object',properties:{exercise:{type:'integer'},sets:{type:'integer',minimum:1,maximum:10},reps:{type:'integer',minimum:1,maximum:30},save_for_future:{type:'boolean'}},required:['exercise','sets']}},
+ {name:'set_rest',description:'Set the rest timer used after each set of one exercise, saved for future workouts. 0 means use the normal rest time.',input_schema:{type:'object',properties:{exercise:{type:'integer'},seconds:{type:'integer',minimum:0,maximum:900}},required:['exercise','seconds']}},
+ {name:'swap_exercise',description:'Replace one exercise with another, for today only or permanently.',input_schema:{type:'object',properties:{exercise:{type:'integer'},new_exercise:{type:'string'},permanent:{type:'boolean'}},required:['exercise','new_exercise']}},
+ {name:'add_exercise',description:'Add an exercise to today only.',input_schema:{type:'object',properties:{name:{type:'string'},sets:{type:'integer',minimum:1,maximum:10},reps:{type:'integer',minimum:1,maximum:30},weight:{type:'number',description:'0 for bodyweight or unknown'}},required:['name','sets','reps']}},
+ {name:'skip_exercise',description:'Skip the rest of one exercise today. It will not count toward progression.',input_schema:{type:'object',properties:{exercise:{type:'integer'}},required:['exercise']}},
+ {name:'set_program_number',description:"Change one of the program's numbers (see PROGRAM NUMBERS) by at most 10%. Affects every future session.",input_schema:{type:'object',properties:{key:{type:'string'},value:{type:'number'}},required:['key','value']}}];
+
+function aiToday(){const pg=PG[P.active],ps=P.progs[P.active],d=getDraft(),u=P.unit;if(!pg||!ps)return'No program running.';
+ let t=`TODAY (${new Date().toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})}). Units: ${u}. Normal rest: ${+P.rest||0} s.\nProgram: ${pg.name}.`;
+ t+=`\nPROGRAM NUMBERS (key: label = value): ${pg.fields(ps).map(f=>`${f.k}: ${f.label} = ${n2(ps.w[f.k]||0)}`).join('; ')}`;
+ if(!d)return t+'\nThe program block is complete; no workout today.';
+ t+=`\nWorkout: ${d.label}${d.sub?` (${d.sub})`:''}${d.started?`, started ${Math.round((Date.now()-d.started)/60000)} min ago`:', not started'}.\nExercises:`;
+ d.ex.forEach((e,i)=>{const c=xcOf(e.name);t+=`\n${i}: ${e.name}${e.tag?` [${e.tag}]`:''}${e.sw?` (swapped in for ${e.orig&&e.orig.name||'original'})`:''}${xAdj(e)?' (accessory)':' (main lift)'}${e.short?' (cut short today)':''}`;
+  if(e.note&&!e.sw)t+=` cue: ${e.note}`;if(c&&c.rest>0)t+=` rest ${c.rest}s`;
+  const wu=e.wu||[];if(wu.length)t+=`\n   warm-ups ${wu.filter(w=>w.done).length}/${wu.length} done`;
+  e.sets.forEach((s,j)=>{t+=`\n   set ${j+1}${s.x?' (extra)':''}: ${+s.w?n2(+s.w):'bodyweight'}×${s.r}${s.a?'+':''}${+s.p&&+s.w!==+s.p?` (planned ${n2(+s.p)})`:''} ${s.done?`DONE, ${s.reps} reps`:'not done'}`})});
+ if(d.notes)t+=`\nWorkout notes: ${d.notes}`;return t}
+
+function aiHist(c){const out=[];for(const m of c.msgs.slice(-16)){if(m.role==='error')continue;let text=m.text||'';
+  if(m.role==='assistant'&&m.acts&&m.acts.length)text+=`\n[Proposed: ${m.acts.map(a=>`${a.label} (${a.state==='applied'?'applied':a.state==='dismissed'?'declined':a.state==='invalid'?'could not apply':'not answered yet'})`).join('; ')}]`;
+  if(!text.trim())text='(no text)';const l=out[out.length-1];if(l&&l.role===m.role)l.content+='\n\n'+text;else out.push({role:m.role,content:text})}
+ while(out.length&&out[0].role!=='user')out.shift();return out}
+
+function aiRequest(msgs,maxTok){const c=aiCfg(),m=AIM[c.model];
+ const sys=[{type:'text',text:AI_PLAYBOOK+'\n\n'+AI_TONE[c.tone]},{type:'text',text:`LIFTER'S GOAL AND NOTES (their words):\n${c.goal.trim()||'(none given)'}\n\n${coachText()}`,cache_control:{type:'ephemeral'}},{type:'text',text:aiToday()}];
+ return{model:m.id,max_tokens:maxTok||600,system:sys,tools:AI_TOOLS,messages:msgs}}
+async function aiCall(body){const c=aiCfg(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);let r;
+ try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}
+ catch(e){clearTimeout(to);throw new Error(e&&e.name==='AbortError'?'The coach took too long to answer. Try again.':'Couldn’t reach Claude. Check your internet connection.')}
+ clearTimeout(to);let j=null;try{j=await r.json()}catch(_){}
+ if(!r.ok){const em=(j&&j.error&&j.error.message)||'',et=(j&&j.error&&j.error.type)||'';
+  if(r.status===401||et==='authentication_error')throw new Error('That API key didn’t work. Check it in Settings → Live coach.');
+  if(/credit balance|billing/i.test(em))throw new Error('Your Anthropic credit balance is too low. Add credits in the Anthropic console.');
+  if(r.status===403||et==='permission_error')throw new Error('This API key doesn’t have permission to use Claude. Check the key in the Anthropic console.');
+  if(r.status===404||et==='not_found_error')throw new Error(`${AIM[c.model].name} isn’t available on your account. Try the other model in Settings → Live coach.`);
+  if(r.status===429)throw new Error('Too many messages too fast. Wait a few seconds and try again.');
+  if(r.status>=500||et==='overloaded_error')throw new Error('Claude is busy right now. Try again in a moment.');
+  throw new Error('Claude couldn’t answer'+(em?`: ${em}`:'.'))}
+ if(j&&j.usage)aiUseAdd(j.usage,c.model);return j}
+
+/* turn a proposed tool call into a checked, human-readable action */
+function aiAct(t){const d=P.draft,pg=PG[P.active],ps=P.progs[P.active],inp=t.input||{},u=P.unit,a={id:t.id,name:t.name,input:inp,state:'pending',label:'',why:''};
+ const ex=Number.isInteger(inp.exercise)&&d&&d.ex[inp.exercise],bad=m=>{a.state='invalid';a.why=m;return a},rem=e=>e.sets.filter(s=>!s.done&&!s.x);
+ try{switch(t.name){
+  case'change_weight':{if(!ex)return bad('Unknown exercise');const w=+inp.weight;const cur=Math.max(0,...rem(ex).map(s=>+s.w||0));if(!rem(ex).length)return bad('All sets of '+ex.name+' are already done');
+   if(!(w>=0)||w>1500)return bad('That weight isn’t possible');if(cur>0&&w>cur*1.1+1e-9)return bad(`More than 10% above ${fw(cur)}`);a.label=`${ex.name}: ${fw(w)} for the remaining sets${cur?` (was ${fw(cur)})`:''}`;break}
+  case'change_sets_reps':{if(!ex)return bad('Unknown exercise');const n=Math.round(+inp.sets),r=inp.reps==null?null:Math.round(+inp.reps);if(!(n>=1&&n<=10))return bad('Sets must be 1–10');if(r!=null&&!(r>=1&&r<=30))return bad('Reps must be 1–30');
+   const base=ex.sets.filter(s=>!s.x),done=base.filter(s=>s.done).length;if(!xAdj(ex)){if(r!=null&&r!==base[0].r)return bad(`Reps for ${ex.name} come from the program`);if(n>base.length)return bad(`Can’t add sets to ${ex.name}; add an extra set yourself instead`)}
+   if(n<done)return bad(`${done} sets are already done`);a.label=`${ex.name}: ${n}×${r||base[0].r}${inp.save_for_future&&xAdj(ex)?' from now on':' today'}`;break}
+  case'set_rest':{if(!ex)return bad('Unknown exercise');const s=Math.round(+inp.seconds);if(!(s>=0&&s<=900))return bad('Rest must be 0–900 seconds');a.label=s?`${ex.name}: rest ${mmss(s)} after each set (saved)`:`${ex.name}: back to your normal rest time`;break}
+  case'swap_exercise':{if(!ex)return bad('Unknown exercise');const n=String(inp.new_exercise||'').trim().slice(0,60);if(!n)return bad('No exercise named');if(ex.sets.some(s=>s.done))return bad(`Sets of ${ex.name} are already done`);a.label=`${n} instead of ${ex.name}${inp.permanent?' from now on':' today'}`;break}
+  case'add_exercise':{const n=String(inp.name||'').trim().slice(0,60),s=Math.round(+inp.sets),r=Math.round(+inp.reps),w=+inp.weight||0;if(!n)return bad('No exercise named');if(!(s>=1&&s<=10&&r>=1&&r<=30))return bad('Sets 1–10 and reps 1–30');if(w<0||w>1500)return bad('That weight isn’t possible');if(!d)return bad('No workout today');
+   a.label=`Add ${n}: ${s}×${r}${w>0?` @ ${fw(w)}`:''} today`;break}
+  case'skip_exercise':{if(!ex)return bad('Unknown exercise');if(!rem(ex).length)return bad(`${ex.name} is already finished`);a.label=`Skip the rest of ${ex.name} today`;break}
+  case'set_program_number':{if(!pg||!ps)return bad('No program running');const f=pg.fields(ps).find(x=>x.k===inp.key);if(!f)return bad('Unknown program number');const cur=+ps.w[f.k]||0,v=rnd(+inp.value);
+   if(!(v>0))return bad('That number isn’t possible');if(cur>0&&Math.abs(v-cur)>cur*.1+1e-9)return bad(`More than 10% away from ${fw(cur)}`);a.label=`${f.label}: ${fw(v)} (was ${fw(cur)}), for future sessions`;a.input={...inp,value:v};break}
+  default:return bad('Unknown change')}}catch(e){return bad('Couldn’t read that change')}
+ return a}
+
+function aiApply(a){const d=P.draft,pg=PG[P.active],ps=P.progs[P.active],inp=a.input,ex=d&&d.ex[inp.exercise];
+ switch(a.name){
+  case'change_weight':{for(const s of ex.sets)if(!s.done&&!s.x)s.w=+inp.weight;if(+inp.weight<Math.max(...ex.sets.map(s=>+s.p||0)))ex.short=1;refreshWU(d);break}
+  case'change_sets_reps':{const n=Math.round(+inp.sets),base=ex.sets.filter(s=>!s.x),xs=ex.sets.filter(s=>s.x),r=inp.reps==null?base[0].r:Math.round(+inp.reps);
+   if(xAdj(ex)){let out=base.map(s=>s.done?s:{...s,r,reps:String(r)});while(out.length<n){const l=out[out.length-1];out.push({w:l.w,p:l.p,r,a:false,reps:String(r),done:false})}for(let k=out.length-1;out.length>n&&k>=0;k--)if(!out[k].done)out.splice(k,1);ex.sets=[...out,...xs];
+    if(inp.save_for_future){P.xc=P.xc||{};P.xc[ex.name]={...(xcOf(ex.name)||{}),s:n,r}}}
+   else{const out=base.slice();for(let k=out.length-1;out.length>n&&k>=0;k--)if(!out[k].done)out.splice(k,1);if(out.length<base.length)ex.short=1;ex.sets=[...out,...xs]}break}
+  case'set_rest':{P.xc=P.xc||{};const c={...(xcOf(ex.name)||{}),rest:Math.round(+inp.seconds)};if(c.s||c.r||c.rest)P.xc[ex.name]=c;else delete P.xc[ex.name];break}
+  case'swap_exercise':{const n=String(inp.new_exercise).trim().slice(0,60),i=inp.exercise;
+   if(inp.permanent){P.swp=P.swp||{};P.swp[P.active]=P.swp[P.active]||{};P.swp[P.active][ex.key]={n,r:0}}draftSwap(i,n,inp.permanent?0:1);break}
+  case'add_exercise':{const day=pg.per?ps.idx%pg.per:0,n=String(inp.name).trim().slice(0,60),w=+inp.weight||0,r=Math.round(+inp.reps);
+   d.ex.push({...addEx(n,day,false),sets:Array.from({length:Math.round(+inp.sets)},()=>({w,p:w,r,a:false,reps:String(r),done:false}))});if(w>0)P.mem[n]=w;refreshWU(d);break}
+  case'skip_exercise':{ex.sets=ex.sets.filter(s=>s.done);ex.short=1;if(!ex.sets.length)d.ex.splice(inp.exercise,1);break}
+  case'set_program_number':{ps.w[inp.key]=+inp.value;if(d){const nb=build(pg,ps);if(nb)for(const e of d.ex){if(e.sw||e.short||e.added)continue;const y=nb.ex.find(z=>z.key===e.key);if(!y)continue;const ys=y.sets;e.sets.forEach((st,j)=>{if(!st.done&&!st.x&&ys[j]&&+st.w===+st.p){st.w=ys[j].w;st.p=ys[j].w}})}refreshWU(d)}break}}
+ a.state='applied';saveP()}
+
+async function aiSend(text){const c=aiChat();text=String(text||'').trim().slice(0,1500);if(!c||!text||AQ.busy)return;
+ c.msgs.push({role:'user',text,ts:Date.now()});AQ.busy=true;AQ.err='';saveP();aiDraw(true);
+ try{const j=await aiCall(aiRequest(aiHist(c)));const blocks=(j&&j.content)||[];const txt=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+  const acts=blocks.filter(b=>b.type==='tool_use').slice(0,3).map(aiAct);
+  c.msgs.push({role:'assistant',text:txt||(acts.length?'Here’s what I’d change:':'(no answer)'),acts,ts:Date.now()})}
+ catch(e){c.msgs.push({role:'error',text:e.message||'Something went wrong.',ts:Date.now()})}
+ AQ.busy=false;saveP();aiDraw(true);if(curView()==='today')render()}
+
+function aiDraw(scroll){const b=$('#abody');if(!b||$('#asheet').hidden)return;const c=aiChat(),cfg=aiCfg();
+ if(!cfg.key){b.innerHTML=`<p>Add your Anthropic API key in Settings to talk to your coach.</p><a class="btn pri" href="#prefs" data-act="aclose">Open Settings</a>`;return}
+ if(!c){b.innerHTML='<p class="mut">Start a program first.</p>';return}
+ const ms=c.msgs.map((m,mi)=>m.role==='error'?`<div class="amsg aerr">${esc(m.text)}</div>`:`<div class="amsg ${m.role==='user'?'au':'ac'}">${esc(m.text)}</div>${(m.acts||[]).map((a,ai)=>`<div class="aact ${a.state}"><b>${esc(a.label||a.name)}</b>${a.state==='invalid'?`<span class="mut">Can’t apply: ${esc(a.why)}</span>`:a.state==='applied'?'<span class="ok">Applied</span>':a.state==='dismissed'?'<span class="mut">Not applied</span>':`<div class="acts"><button class="btn sm pri" data-act="aapply" data-m="${mi}" data-a="${ai}">Apply</button><button class="btn sm ghost" data-act="adismiss" data-m="${mi}" data-a="${ai}">No thanks</button></div>`}</div>`).join('')}`).join('');
+ const chips=['Feels heavy today','Something hurts','Short on time','Moved fast, go heavier?','Gym’s packed'];
+ b.innerHTML=`<div class="alist" id="alist">${ms||`<p class="mut">Tell your coach how it’s going: bar speed, how you slept, anything that hurts, or ask what to do next. It sees today’s workout and your last 6 weeks.</p>`}${AQ.busy?'<div class="amsg ac typing-dots">Coach is typing…</div>':''}</div>
+ ${c.msgs.length?'':`<div class="chips achips">${chips.map(x=>`<button data-act="achip" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>`}
+ <div class="ain"><textarea id="atext" rows="2" placeholder="Message your coach" aria-label="Message your coach"${AQ.busy?' disabled':''}></textarea><button class="btn pri" data-act="asend"${AQ.busy?' disabled':''}>Send</button></div>
+ <p class="hint" style="margin:4px 2px 0">${AIM[cfg.model].name} · ${cfg.tone==='hard'?'Hard-ass':'Straight'} · ${esc(aiUseLine())}</p>`;
+ if(scroll){const l=$('#alist');if(l)l.scrollTop=l.scrollHeight}}
+function aiBtn(){const b=$('#abtn');if(b)b.hidden=!aiOn()||!P.active}
+function aiCard(){const c=aiCfg();return`<div class="card" id="aicard"><b>Live coach (Claude)</b><p class="mut" style="margin:4px 0 0">Message a coach during your workout. It sees today’s workout and your last 6 weeks, and can suggest changes you approve with one tap. Uses your own Anthropic API credits; your key and goal stay on this phone.</p>
+ <label class="fld"><span>API key</span><input type="password" autocomplete="off" spellcheck="false" data-in="aikey" placeholder="sk-ant-…" value="${esc(c.key)}"></label>
+ <p class="hint" style="margin:6px 0 0">Get one at console.anthropic.com under API keys. ${c.key?'Saved on this phone only.':''}</p>
+ <label class="fld"><span>Model</span><select data-in="aimodel">${Object.entries(AIM).map(([k,m])=>`<option value="${k}"${c.model===k?' selected':''}>${m.name}: ${m.note}</option>`).join('')}</select></label>
+ <label class="fld"><span>Coaching tone</span><select data-in="aitone"><option value="hard"${c.tone==='hard'?' selected':''}>Hard-ass: blunt, no excuses</option><option value="straight"${c.tone==='straight'?' selected':''}>Straight: direct, no fluff</option></select></label>
+ <label class="fld"><span>Your goal and notes for the coach</span><textarea data-in="aigoal" rows="5" placeholder="Your goal, the date, your plan, injuries, preferences (e.g. sets of 3 or less)">${esc(c.goal)}</textarea></label>
+ <p class="mut" id="aiuse" style="margin:6px 0 0">${esc(aiUseLine())}</p>
+ <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="aitest"${c.key?'':' disabled'}>Test connection</button>${c.key?'<button class="btn sm ghost" data-act="aiforget">Remove key</button>':''}</div><p class="mut" id="aitestr" style="margin:6px 0 0"></p></div>`}
+Object.assign(ACT,{
+ aopen(){if(!aiOn()){location.hash='#prefs';setTimeout(()=>{const c=$('#aicard');if(c)c.scrollIntoView({block:'start'})},80);return}$('#asheet').hidden=false;aiDraw(true)},
+ aclose(){$('#asheet').hidden=true;if(curView()==='today')render()},
+ asend(){const t=$('#atext');if(t&&t.value.trim()){const v=t.value;t.value='';aiSend(v)}},
+ achip(b){aiSend(b.dataset.t)},
+ aapply(b){const c=aiChat(),m=c&&c.msgs[+b.dataset.m],a=m&&m.acts&&m.acts[+b.dataset.a];if(!a||a.state!=='pending')return;const chk=aiAct({id:a.id,name:a.name,input:a.input});
+  if(chk.state==='invalid'){a.state='invalid';a.why=chk.why;saveP();aiDraw();return}try{aiApply(chk);a.state='applied';toast('Applied: '+chk.label)}catch(e){a.state='invalid';a.why='Something changed since; try asking again'}saveP();aiDraw();render()},
+ adismiss(b){const c=aiChat(),m=c&&c.msgs[+b.dataset.m],a=m&&m.acts&&m.acts[+b.dataset.a];if(a&&a.state==='pending'){a.state='dismissed';saveP();aiDraw()}},
+ async aitest(){const r=$('#aitestr');if(r)r.textContent='Testing…';try{const c=aiCfg();await aiCall({model:AIM[c.model].id,max_tokens:5,messages:[{role:'user',content:'Reply with OK.'}]});if(r)r.textContent=`Connected to ${AIM[aiCfg().model].name}. You’re good to go.`}catch(e){if(r)r.textContent=e.message}const u=$('#aiuse');if(u)u.textContent=aiUseLine()},
+ aiforget(){const c=aiCfg();c.key='';aiSave(c);render();toast('API key removed from this phone')}});
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.in;if(!k||!/^ai(key|model|tone|goal)$/.test(k))return;const c=aiCfg();
+ if(k==='aikey')c.key=t.value.trim();else if(k==='aimodel')c.model=AIM[t.value]?t.value:'sonnet';else if(k==='aitone')c.tone=t.value==='straight'?'straight':'hard';else c.goal=t.value.slice(0,4000);aiSave(c);aiBtn();
+ if(k==='aikey'){const b=$('[data-act=aitest]');if(b)b.disabled=!c.key}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&ev.target&&ev.target.id==='atext'){ev.preventDefault();ACT.asend()}});
+
+{const __r=render;render=function(){__r();aiBtn()}}
 /* ---------- Android app ---------- */
 const APP_VERSION='__APP_VERSION__',REPO='Kawana87/iron-log',APK=`https://github.com/${REPO}/releases/latest/download/iron-log.apk`;
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -1087,7 +1280,7 @@ function banners(){let h='';const hasUpd=/^\d/.test(APP_VERSION)&&UPD.tag&&newer
  if(NATIVE&&L.length>=3&&age>7*864e5&&P.bkSnooze!==new Date().toDateString())h+=`<div class="card bnr"><b>Back up your workouts</b><p class="mut">${P.lastBk?`Your last backup was ${Math.floor(age/864e5)} days ago.`:'You haven’t saved a backup yet.'} Everything lives on this phone, so losing it or uninstalling the app would erase your history.</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-act="bkSave">Save backup</button><button class="btn sm ghost" data-act="bkLater">Not today</button></div></div>`;
  return h}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.in!=='impf'||!t.files||!t.files[0])return;const f=t.files[0],rd=new FileReader();rd.onload=()=>{const a=$('#impt');if(a){a.value=String(rd.result||'');ACT.imp()}};rd.onerror=()=>toast('That file couldn’t be read');rd.readAsText(f)});
-if(APPP){APPP.addListener('backButton',()=>{if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='today'&&typeof PV!=='undefined'&&PV>0)return ACT.up0();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
+if(APPP){APPP.addListener('backButton',()=>{if($('#asheet')&&!$('#asheet').hidden)return ACT.aclose();if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='today'&&typeof PV!=='undefined'&&PV>0)return ACT.up0();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
  APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false);if(P.hc&&Date.now()-(+P.hcLast||0)>5*60000)hcSync(false);else if(curView()==='prefs')hcRefresh().then(()=>{const c=$('#hccard');if(c)c.outerHTML=hcCard()})}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
 if(HWP)setTimeout(()=>{if(P.hc)hcSync(false);else hcRefresh().then(()=>{if(curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard()}})},900);
