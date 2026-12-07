@@ -60,6 +60,7 @@ main{max-width:720px;margin:0 auto;padding:16px max(16px,4vw) 24px;display:grid;
 .upl .r span{text-align:right;font-variant-numeric:tabular-nums}
 .slide-l{animation:sl .18s ease-out}.slide-r{animation:sr .18s ease-out}
 @keyframes sl{from{transform:translateX(24px);opacity:.4}}@keyframes sr{from{transform:translateX(-24px);opacity:.4}}
+.cue{margin:6px 0 2px;font-size:13px;color:var(--mut);border-left:3px solid var(--red);padding-left:8px;line-height:1.35}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -296,7 +297,7 @@ const UPPER=new Set(['bench','ohp','clean','latpd','dbrow']);
 const BARL=new Set(['squat','bench','deadlift','ohp','clean']);
 const inc=k=>UPPER.has(k)?incUp():incLow();
 const mk=(n,r,w,am)=>Array.from({length:n},(_,i)=>({w,r,a:!!am&&i===n-1}));
-const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,sets});
+const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,...(x.note?{note:x.note}:{}),sets});
 /* PR sets: prescribed sets must be hit; the heaviest completed set at full reps (extras included) becomes the new number */
 const prHit=e=>{const m=e.sets.filter(s=>!s.x),r=(m[0]||e.sets[0]||{}).r||1,ok=m.length>0&&hit({...e,sets:m});let best=0;if(!e.sw)for(const s of[...e.sets,...(e.xs||[])])if(s.done&&+s.reps>=r&&+s.w>best)best=+s.w;return{ok,best:rnd(best)}};
 const hit=e=>e.sets.every(s=>s.done&&(+s.reps)>=s.r&&!(+s.w<(+s.p||0)-1e-9));
@@ -352,9 +353,9 @@ const PROGS=[
  init:v=>{const w={};for(const k in v)w[k]=k==='clean'?v[k]:rnd(v[k]*.86);return{idx:0,w}},
  fields:ps=>Object.keys(ps.w).map(k=>({k,label:LN[k]+(k==='clean'?' work weight':' 5RM')})),
  session(ps){const n=ps.idx%3,wk=Math.floor(ps.idx/3),A=wk%2===0,hp=A?'bench':'ohp',lp=A?'ohp':'bench',w=ps.w;let exs,label;
-  if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,5,rnd(w.squat*.9)),{lift:'squat',slot:'squat'}),ex('v_'+hp,LN[hp],mk(5,5,rnd(w[hp]*.9)),{lift:hp,slot:'press'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift+incLow()),{lift:'deadlift',tag:'PR',slot:'deadlift'})]}
-  else if(n===1){label='Recovery day';exs=[ex('r_squat',LN.squat,mk(2,5,rnd(w.squat*.72)),{lift:'squat',slot:'squat'}),ex('r_'+lp,LN[lp],mk(3,5,rnd(w[lp]*.81)),{lift:lp,slot:'press'}),ex('acc:Chin-up','Chin-up',mk(3,5,P.mem['Chin-up']||0,true),{acc:1,tag:'Assistance',slot:'chin'})]}
-  else{label='Intensity day';exs=[ex('i_squat',LN.squat,mk(1,5,w.squat+incUp()),{lift:'squat',tag:'PR',slot:'squat'}),ex('i_'+hp,LN[hp],mk(1,5,w[hp]+incUp()),{lift:hp,tag:'PR',slot:'press'})];if(w.clean)exs.push(ex('clean',LN.clean,mk(5,3,w.clean),{lift:'clean',slot:'clean'}))}
+  if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,5,rnd(w.squat*.9)),{lift:'squat',slot:'squat',note:'Hard but steady. The last reps slow down a little; none should grind.'}),ex('v_'+hp,LN[hp],mk(5,5,rnd(w[hp]*.9)),{lift:hp,slot:'press'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift+incLow()),{lift:'deadlift',tag:'PR',slot:'deadlift',note:'PR attempt: all-out, slow reps are fine if your back stays flat.'})]}
+  else if(n===1){label='Recovery day';exs=[ex('r_squat',LN.squat,mk(2,5,rnd(w.squat*.72)),{lift:'squat',slot:'squat',note:'Recovery: light and fast. Get blood moving; don’t add weight.'}),ex('r_'+lp,LN[lp],mk(3,5,rnd(w[lp]*.81)),{lift:lp,slot:'press',note:'Should feel easy and fast.'}),ex('acc:Chin-up','Chin-up',mk(3,5,P.mem['Chin-up']||0,true),{acc:1,tag:'Assistance',slot:'chin'})]}
+  else{label='Intensity day';exs=[ex('i_squat',LN.squat,mk(1,5,w.squat+incUp()),{lift:'squat',tag:'PR',slot:'squat',note:'PR attempt: all-out. A slow rep is fine as long as depth and form hold.'}),ex('i_'+hp,LN[hp],mk(1,5,w[hp]+incUp()),{lift:hp,tag:'PR',slot:'press',note:'PR attempt: all-out, a slow rep is fine.'})];if(w.clean)exs.push(ex('clean',LN.clean,mk(5,3,w.clean),{lift:'clean',slot:'clean'}))}
   return{label,sub:`Week ${wk+1} · ${A?'Bench':'Press'} heavy`,ex:exs}},
  advance(ps,d,msg){const n0=ps.idx%3;ps.f=ps.f||{};for(const e of d.ex){const n=e.od??n0,pr=(n===0&&e.key==='deadlift')||(n===2&&e.key.startsWith('i_')),l=e.lift;
   const ph=pr?prHit(e):null;if(pr&&!ph.ok){ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three missed PRs in a row, 5RM reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: PR missed, same attempt next time (miss ${ps.f[l]} of 3)`);continue}
@@ -367,9 +368,9 @@ const PROGS=[
  init:v=>({idx:0,w:{squat:rnd(v.squat*.88),bench:rnd(v.bench*.88),deadlift:rnd(v.deadlift*.8)},f:{}}),
  fields:()=>[{k:'squat',label:'Squat heavy triple (3RM)'},{k:'bench',label:'Bench heavy triple (3RM)'},{k:'deadlift',label:'Deadlift 5-rep weight'}],
  session(ps){const n=ps.idx%3,wk=Math.floor(ps.idx/3),w=ps.w,i=incUp();let exs,label;
-  if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,3,rnd(w.squat*.9)),{lift:'squat',slot:'squat'}),ex('v_bench',LN.bench,mk(5,3,rnd(w.bench*.9)),{lift:'bench',slot:'press'}),ex('acc:Barbell row','Barbell row',mk(3,5,P.mem['Barbell row']||0),{acc:1,tag:'Assistance',slot:'row'})]}
-  else if(n===1){label='Light day';exs=[ex('p_squat','Pause squat',mk(3,3,rnd(w.squat*.75)),{lift:'squat',slot:'squat'}),ex('c_bench','Close-grip bench press',mk(3,5,rnd(w.bench*.75)),{lift:'bench',slot:'press'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift),{lift:'deadlift',slot:'deadlift'}),ex('acc:Chin-up','Chin-up',mk(3,5,P.mem['Chin-up']||0,true),{acc:1,tag:'Assistance',slot:'chin'})]}
-  else{label='Heavy day';exs=[ex('h_squat',LN.squat,mk(1,3,w.squat+i),{lift:'squat',tag:'PR',slot:'squat'}),ex('b_squat',LN.squat,mk(2,3,rnd(w.squat*.9)),{lift:'squat',tag:'Back-off',slot:'backoff'}),ex('h_bench',LN.bench,mk(1,3,w.bench+i),{lift:'bench',tag:'PR',slot:'press'}),ex('rdl','Romanian deadlift',mk(3,6,rnd(w.deadlift*.8)),{slot:'rdl'})]}
+  if(n===0){label='Volume day';exs=[ex('v_squat',LN.squat,mk(5,3,rnd(w.squat*.9)),{lift:'squat',slot:'squat',note:'Should move fast and smooth. Every rep the same speed and depth. Nothing grinds today.'}),ex('v_bench',LN.bench,mk(5,3,rnd(w.bench*.9)),{lift:'bench',slot:'press',note:'Fast off the chest, same speed every rep.'}),ex('acc:Barbell row','Barbell row',mk(3,5,P.mem['Barbell row']||0),{acc:1,tag:'Assistance',slot:'row'})]}
+  else if(n===1){label='Light day';exs=[ex('p_squat','Pause squat',mk(3,3,rnd(w.squat*.75)),{lift:'squat',slot:'squat',note:'Pause 2 seconds in the hole, stay tight, then drive up as fast as you can. Light on purpose.'}),ex('c_bench','Close-grip bench press',mk(3,5,rnd(w.bench*.75)),{lift:'bench',slot:'press',note:'Controlled down, explode up. Easy day, nothing should be slow.'}),ex('deadlift',LN.deadlift,mk(1,5,w.deadlift),{lift:'deadlift',slot:'deadlift',note:'Steady speed, no grinding. Reset each rep. If rep 5 gets slow, it’s heavy enough.'}),ex('acc:Chin-up','Chin-up',mk(3,5,P.mem['Chin-up']||0,true),{acc:1,tag:'Assistance',slot:'chin'})]}
+  else{label='Heavy day';exs=[ex('h_squat',LN.squat,mk(1,3,w.squat+i),{lift:'squat',tag:'PR',slot:'squat',note:'PR attempt: all-out. A slow rep is fine as long as depth and form hold. Brace hard before every rep.'}),ex('b_squat',LN.squat,mk(2,3,rnd(w.squat*.9)),{lift:'squat',tag:'Back-off',slot:'backoff',note:'Fast and crisp. Practise perfect reps after the heavy set.'}),ex('h_bench',LN.bench,mk(1,3,w.bench+i),{lift:'bench',tag:'PR',slot:'press',note:'PR attempt: all-out, a slow rep is fine. Keep your shoulder blades pinned.'}),ex('rdl','Romanian deadlift',mk(3,6,rnd(w.deadlift*.8)),{slot:'rdl',note:'Slow 2–3 seconds down, hips back, bar against your legs. Feel the hamstrings stretch; don’t chase weight.'})]}
   return{label,sub:`Week ${wk+1}`,ex:exs}},
  advance(ps,d,msg){const n0=ps.idx%3;ps.f=ps.f||{};const i=incUp();for(const e of d.ex){const n=e.od??n0,l=e.lift;
   const pr=(n===2&&(e.key==='h_squat'||e.key==='h_bench'))||(n===1&&e.key==='deadlift');if(!pr||!(l in ps.w))continue;
@@ -528,10 +529,10 @@ function stash(){const d=P.draft;if(d&&d.ex.some(e=>e.sets.some(s=>s.done))){P.d
 /* ---------- views ---------- */
 let EDL=null,SUM=null,FIN=false,DEL=null,SETUP=null,RST=false,PL=null,PEND=false;
 function getDraft(){const pg=PG[P.active],ps=P.progs[P.active];if(!pg||!ps)return null;
- if(P.draft&&P.draft.prog===P.active&&P.draft.idx===ps.idx){if(P.draft.ex.some(x=>x.wu===undefined))refreshWU(P.draft);return P.draft}
+ if(P.draft&&P.draft.prog===P.active&&P.draft.idx===ps.idx){if(P.draft.ex.some(x=>x.wu===undefined))refreshWU(P.draft);if(!P.draft.nv){P.draft.nv=1;try{const b=build(pg,ps);if(b)for(const x of P.draft.ex){const y=b.ex.find(z=>z.key===x.key);if(y&&y.note&&!x.note)x.note=y.note}}catch(_){}}return P.draft}
  const st=P.dr&&P.dr[P.active];if(st&&st.idx===ps.idx){P.draft=st;delete P.dr[P.active];return st}
  const s=build(pg,ps);if(!s)return null;
- P.draft={prog:P.active,idx:ps.idx,label:s.label,sub:s.sub,started:0,notes:'',ex:s.ex.map(e=>({...e,sets:e.sets.map(x=>({w:x.w,p:x.w,r:x.r,a:!!x.a,reps:String(x.r),done:false}))}))};
+ P.draft={nv:1,prog:P.active,idx:ps.idx,label:s.label,sub:s.sub,started:0,notes:'',ex:s.ex.map(e=>({...e,sets:e.sets.map(x=>({w:x.w,p:x.w,r:x.r,a:!!x.a,reps:String(x.r),done:false}))}))};
  refreshWU(P.draft);return P.draft}
 
 let PV=0,PVD=0;
@@ -545,7 +546,7 @@ function upNav(){const nx=PV<24&&(PV===0||!!project(PV));return`<div class="upn"
 function upView(){const pg=PG[P.active],r=project(PV),an=PVD>0?' slide-l':PVD<0?' slide-r':'';
  if(!r)return upNav()+`<div class="card empty${an}"><h2>End of the block</h2><p>${esc(pg.name)} finishes before this. Retest your max after the last session.</p></div>`;
  const{s}=r;return upNav()+`<section class="hero up${an}"><div class="pn">${esc(pg.name)} · Coming up</div><h1>${esc(s.label)}</h1><div class="sub">${esc(s.sub)}</div></section>
- <div class="card upl${an}">${s.ex.map(x=>`<div class="r"><b>${x.tag?`<span class="tag">${esc(x.tag)}</span> `:''}${esc(x.name)}</b><span>${upSets(x)}</span></div>`).join('')||'<p class="mut">Nothing scheduled on this day.</p>'}</div>
+ <div class="card upl${an}">${s.ex.map(x=>`<div class="r"><b>${x.tag?`<span class="tag">${esc(x.tag)}</span> `:''}${esc(x.name)}</b><span>${upSets(x)}</span>${x.note&&!x.sw?`<small class="cue" style="grid-column:1/-1">${esc(x.note)}</small>`:''}</div>`).join('')||'<p class="mut">Nothing scheduled on this day.</p>'}</div>
  <p class="hint" style="margin:0 4px">Assumes you hit every set before then. If you miss, or lift heavier on a PR day, the weights adjust. Warm-ups are added on the day.</p>
  <button class="btn" data-act="up0">Back to today’s workout</button>`}
 function upGo(dir){if(!P.active||curView()!=='today')return;const n=Math.max(0,Math.min(24,PV+dir));if(n===PV)return;if(dir>0&&PV>0&&!project(PV))return;PVD=dir;PV=n;render();PVD=0;window.scrollTo(0,0)}
@@ -562,7 +563,7 @@ function vToday(){let h='';
  h+=`<section class="hero"><div class="pn">${esc(pg.name)}</div><h1>${esc(d.label)}</h1><div class="sub">${esc(d.sub)}</div><div class="meter"><i style="width:${tot?dn/tot*100:0}%"></i></div><div class="mt">${dn} of ${tot} sets done</div></section>`;
  h+=d.ex.map((e,i)=>{const top=Math.max(...e.sets.map(s=>+s.w||0));
   return`<section class="card ex"><header>${e.tag?`<span class="tag">${esc(e.tag)}</span>`:''}<h3>${esc(e.name)}</h3><span class="scheme">${esc(scheme(e.sets.filter(s=>!s.x).length?e.sets.filter(s=>!s.x):e.sets))}${e.sets.some(s=>s.x)?` +${e.sets.filter(s=>s.x).length}`:''}</span></header>
-  <div class="exl">${lastLine(e)}</div>
+  ${e.note&&!e.sw?`<p class="cue">${esc(e.note)}</p>`:''}<div class="exl">${lastLine(e)}</div>
   <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.added?(e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xrem" data-e="${i}">Remove${e.perm?' from this day':''}</button>`):e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}</div>
   <div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):''}</div>
   <div id="wu${i}">${wuRows(e,i)}</div>
