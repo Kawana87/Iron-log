@@ -1131,7 +1131,7 @@ function aiToday(){const pg=PG[P.active],ps=P.progs[P.active],d=getDraft(),u=P.u
   e.sets.forEach((s,j)=>{t+=`\n   set ${j+1}${s.x?' (extra)':''}: ${+s.w?n2(+s.w):'bodyweight'}×${s.r}${s.a?'+':''}${+s.p&&+s.w!==+s.p?` (planned ${n2(+s.p)})`:''} ${s.done?`DONE, ${s.reps} reps`:'not done'}`})});
  if(d.notes)t+=`\nWorkout notes: ${d.notes}`;return t}
 
-function aiHist(c){const out=[];for(const m of c.msgs.slice(-16)){if(m.role==='error')continue;let text=m.text||'';
+function aiHist(c){const out=[];for(const m of c.msgs.slice(-16)){if(m.role==='error')continue;if(m.role==='assistant'&&(!m.text||m.text==='(no answer)')&&!(m.acts&&m.acts.length))continue;let text=m.text||'';
   if(m.role==='assistant'&&m.acts&&m.acts.length)text+=`\n[Proposed: ${m.acts.map(a=>`${a.label} (${a.state==='applied'?'applied':a.state==='dismissed'?'declined':a.state==='invalid'?'could not apply':'not answered yet'})`).join('; ')}]`;
   if(!text.trim())text='(no text)';const l=out[out.length-1];if(l&&l.role===m.role)l.content+='\n\n'+text;else out.push({role:m.role,content:text})}
  while(out.length&&out[0].role!=='user')out.shift();return out}
@@ -1190,9 +1190,10 @@ function aiApply(a){const d=P.draft,pg=PG[P.active],ps=P.progs[P.active],inp=a.i
 
 async function aiSend(text){const c=aiChat();text=String(text||'').trim().slice(0,1500);if(!c||!text||AQ.busy)return;
  c.msgs.push({role:'user',text,ts:Date.now()});AQ.busy=true;AQ.err='';saveP();aiDraw(true);
- try{const j=await aiCall(aiRequest(aiHist(c)));const blocks=(j&&j.content)||[];const txt=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
-  const acts=blocks.filter(b=>b.type==='tool_use').slice(0,3).map(aiAct);
-  c.msgs.push({role:'assistant',text:txt||(acts.length?'Here’s what I’d change:':'(no answer)'),acts,ts:Date.now()})}
+ try{const body=aiRequest(aiHist(c)),grab=j=>{const bl=(j&&j.content)||[];return{txt:bl.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim(),tu:bl.filter(b=>b.type==='tool_use'),stop:j&&j.stop_reason}};
+  let g=grab(await aiCall(body));if(!g.txt&&!g.tu.length)g=grab(await aiCall(body));
+  if(!g.txt&&!g.tu.length)c.msgs.push({role:'error',text:`The coach sent back an empty reply twice${g.stop?` (${g.stop})`:''}. Try asking again in different words.`,ts:Date.now()});
+  else{const acts=g.tu.slice(0,3).map(aiAct);c.msgs.push({role:'assistant',text:g.txt||'Here’s what I’d change:',acts,ts:Date.now()})}}
  catch(e){c.msgs.push({role:'error',text:e.message||'Something went wrong.',ts:Date.now()})}
  AQ.busy=false;saveP();aiDraw(true);if(curView()==='today')render()}
 
