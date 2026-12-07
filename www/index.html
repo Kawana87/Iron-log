@@ -403,11 +403,14 @@ const BASEN={squat:'Squat',bench:'Bench press',ohp:'Overhead press',deadlift:'De
 const REC={squat:['Leg press','Bulgarian split squat','Leg extension','Leg curl','Back extension','Standing calf raise'],bench:['Dips','Dumbbell bench press','Triceps pushdown','Dumbbell row','Face pull','Push-up'],ohp:['Lateral raise','Face pull','Chin-up','Triceps pushdown','Rear delt fly'],deadlift:['Romanian deadlift','Back extension','Leg curl','Barbell row','Hanging leg raise','Shrug'],clean:['Hang power clean','Kettlebell swing','Shrug','Face pull']};
 const isBar=e=>e.sw?!!e.bar:BARL.has(e.lift);
 /* warm-ups: percentages of the first work set, barbell lifts only, once per lift per session */
-function wuCfg(){const D=defaults().wu,w=P.wu&&typeof P.wu==='object'?P.wu:{};return{on:w.on!==false,rest:isFinite(+w.rest)?+w.rest:D.rest,steps:Array.isArray(w.steps)?w.steps:D.steps}}
+function wuCfg(){const D=defaults().wu,w=P.wu&&typeof P.wu==='object'?P.wu:{};return{on:w.on!==false,simple:w.simple!==false,rest:isFinite(+w.rest)?+w.rest:D.rest,steps:Array.isArray(w.steps)?w.steps:D.steps}}
+/* warm-up loading: big plates plus at most one of each small plate per side (lb: 45s + 25 + 10, kg: 20s + 10 + 5); nearest, ties go up */
+function wuSnap(x,bar){const kg=P.unit==='kg',big=kg?20:45,sm=kg?[10,5]:[25,10],combo=[0,sm[1],sm[0],sm[0]+sm[1]];let best=bar,bd=Math.abs(x-bar);
+ for(let k=0;bar+2*big*k<=x+2*big;k++)for(const c of combo){const t=bar+2*(big*k+c),d=Math.abs(t-x);if(d<bd-1e-9||(Math.abs(d-bd)<1e-9&&t>best)){best=t;bd=d}}return best}
 function wuFor(e,seen){const c=wuCfg();if(!c.on||!isBar(e)||!e.sets.length)return[];const k=e.sw||e.lift||e.name;if(seen.has(k))return[];seen.add(k);
  const base=+e.sets[0].w||0,bar=+P.bar||0;if(base<=bar)return[];const out=[];let last=-1;
  for(const st of c.steps){const pc=Math.max(0,+st.p||0),r=Math.max(1,Math.round(+st.r||1));if(!pc){out.push({w:bar,r,p:0,done:false});continue}
-  const w=rnd(base*pc/100);if(w<=bar||w>=base*.97||w===last)continue;out.push({w,r,p:pc,done:false});last=w}
+  const w=c.simple&&bar>0?wuSnap(base*pc/100,bar):rnd(base*pc/100);if(w<=bar||w>=base*.97||w===last)continue;out.push({w,r,p:pc,done:false});last=w}
  return out}
 function refreshWU(d){if(!d)return;const seen=new Set();for(const e of d.ex){if(e.wu&&e.wu.some(w=>w.done)){if(isBar(e))seen.add(e.sw||e.lift||e.name);continue}e.wu=wuFor(e,seen)}}
 function wuRows(e,i){return(e.wu||[]).map((w,j)=>{const r=w.p&&w.w>(+P.bar||0)?solve(w.w):null,pl=r&&r.plates.length?` · ${grp(r.plates)} a side`:'';
@@ -817,6 +820,7 @@ function drawChart(){const s=$('#chart');if(!s)return;const W=s.clientWidth,H=s.
 function wuPrev(){const ex0={sets:[{w:P.unit==='kg'?100:225}],lift:'squat'},w=wuFor(ex0,new Set());return`For a ${fw(ex0.sets[0].w)} work set: ${w.length?w.map(x=>(x.p?n2(x.w):'bar')+'×'+x.r).join(', '):'no warm-ups'}`}
 function wuCard(){const c=wuCfg();return`<div class="card"><b>Warm-up sets</b><p class="mut" style="margin:4px 0 0">Added before each barbell lift as a percentage of its first work set, rounded to your plates. Ticking them is optional and they never affect progression. 0% means the empty bar.</p>
  <label class="tgl"><input type="checkbox" data-in="wuon"${c.on?' checked':''}><span>Add warm-up sets automatically</span></label>
+ ${c.on?`<label class="tgl"><input type="checkbox" data-in="wusimple"${c.simple?' checked':''}><span>Easy loading: ${P.unit==='kg'?'20s plus one 10 and one 5':'45s plus one 25 and one 10'} per side, so ${P.unit==='kg'?'40, 50, 60, 70, 80, 100…':'65, 95, 115, 135, 155, 185…'}</span></label>`:''}
  ${c.on?`<div class="wul">${c.steps.map((st,j)=>`<div class="wus"><span class="n">${j+1}</span><span class="wu"><input inputmode="decimal" data-in="wup" data-j="${j}" value="${+st.p||0}" aria-label="Warm-up ${j+1} percent of work set"><em>%</em></span><span class="by">×</span><span class="wu"><input inputmode="numeric" data-in="wur" data-j="${j}" value="${+st.r||1}" aria-label="Warm-up ${j+1} reps"><em>reps</em></span><button class="btn sm" data-act="wudel" data-j="${j}" aria-label="Remove warm-up ${j+1}">✕</button></div>`).join('')}</div>
  <p class="mut" id="wuprev" style="margin:8px 0 0">${wuPrev()}</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="wuadd">+ Add a step</button><button class="btn sm ghost" data-act="wureset">Reset to default</button></div>
@@ -985,6 +989,7 @@ document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)re
  if((k==='w'||k==='reps')&&d){const s=d.ex[+t.dataset.e].sets[+t.dataset.s];if(k==='w'){const old=+s.w,nw=parseFloat(t.value)||0,ss=d.ex[+t.dataset.e].sets;s.w=nw;for(let j=+t.dataset.s+1;j<ss.length;j++){const x=ss[j];if(!x.done&&+x.w===old){x.w=nw;const el=document.querySelector(`input[data-in=w][data-e="${t.dataset.e}"][data-s="${j}"]`);if(el)el.value=nw>0?n2(nw):''}}const ee=d.ex[+t.dataset.e],pe=document.getElementById('pl'+t.dataset.e);if(pe){const tp=Math.max(...ee.sets.map(x=>+x.w||0));pe.innerHTML=isBar(ee)&&tp>0?plateHTML(tp):''}if(+t.dataset.s===0&&!(ee.wu||[]).some(w=>w.done)){refreshWU(d);d.ex.forEach((x,q)=>{const c=document.getElementById('wu'+q);if(c)c.innerHTML=wuRows(x,q)})}}else s.reps=t.value.replace(/[^0-9]/g,'');saveP()}
  else if(k==='ed'&&EDL){const x=EDL.ex[+t.dataset.e].sets[+t.dataset.s];if(t.dataset.f==='w')x.w=Math.max(0,parseFloat(t.value)||0);else{const n=parseInt(t.value.replace(/[^0-9]/g,''),10)||0;x.reps=n;x.done=n>0}}
  else if(k==='edn'&&EDL){EDL.notes=t.value}
+ else if(k==='wusimple'){P.wu={...wuCfg(),simple:t.checked};refreshWU(P.draft);saveP();render()}
  else if(k==='wuon'){P.wu={...wuCfg(),on:t.checked};refreshWU(P.draft);saveP();render()}
  else if(k==='wup'||k==='wur'){const c=wuCfg(),st=c.steps.map(x=>({...x})),j=+t.dataset.j,n=parseFloat(t.value);if(st[j]&&n>=0){if(k==='wup')st[j].p=Math.min(100,n);else st[j].r=Math.max(1,Math.round(n));P.wu={...c,steps:st};refreshWU(P.draft);saveP();const pv=$('#wuprev');if(pv)pv.innerHTML=wuPrev()}}
  else if(k==='wurest'){const n=parseFloat(t.value);if(n>=0){P.wu={...wuCfg(),rest:Math.round(n)};saveP()}}
