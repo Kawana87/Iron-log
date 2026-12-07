@@ -61,6 +61,8 @@ main{max-width:720px;margin:0 auto;padding:16px max(16px,4vw) 24px;display:grid;
 .slide-l{animation:sl .18s ease-out}.slide-r{animation:sr .18s ease-out}
 @keyframes sl{from{transform:translateX(24px);opacity:.4}}@keyframes sr{from{transform:translateX(-24px);opacity:.4}}
 .cue{margin:6px 0 2px;font-size:13px;color:var(--mut);border-left:3px solid var(--red);padding-left:8px;line-height:1.35}
+body.typing #rest,body.typing .tabs{display:none!important}
+body.typing main{padding-bottom:16px}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -983,6 +985,11 @@ const ACT={
 function showC(t){const a=$('#ctext');if(a){a.hidden=false;a.value=t;a.select();toast('Copy the text in the box')}}
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){ev.preventDefault();ACT[b.dataset.act](b)}});
+/* while typing in a text box: hide the rest timer and tab bar so the keyboard leaves room to see what you write */
+document.addEventListener('focusin',ev=>{if(ev.target.matches('textarea')){document.body.classList.add('typing');const t=ev.target;setTimeout(()=>{try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},300)}});
+document.addEventListener('focusout',ev=>{if(ev.target.matches('textarea'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('textarea'))document.body.classList.remove('typing')},50)});
+if(window.visualViewport){let vmax=visualViewport.height,vlast=vmax;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;vmax=Math.max(vmax,h);
+ if(document.body.classList.contains('typing')&&vlast<vmax*.75&&h>vmax*.9){const a=document.activeElement;if(a&&a.matches('textarea'))a.blur()}vlast=h})}
 let SX=null;
 document.addEventListener('touchstart',ev=>{SX=null;if(curView()!=='today'||ev.touches.length!==1)return;if(ev.target.closest('input,textarea,select,[role=dialog],.chips,.pcw'))return;const t=ev.touches[0];SX={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
 document.addEventListener('touchend',ev=>{if(!SX)return;const t=ev.changedTouches[0],dx=t.clientX-SX.x,dy=t.clientY-SX.y,dt=Date.now()-SX.t;SX=null;if(dt<800&&Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!document.querySelector('[role=dialog]:not([hidden])'))upGo(dx<0?1:-1)},{passive:true});
