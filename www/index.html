@@ -86,6 +86,37 @@ body.typing main{padding-bottom:16px}
 .excm{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);resize:vertical;min-height:40px}
 .exc{display:block;font-size:13px;color:var(--mut);font-style:italic;margin:2px 0 0}
 .aifb{white-space:pre-wrap;line-height:1.45;margin:6px 0 0}
+#fsheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end}#fsheet[hidden]{display:none}
+.seg.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.seg4 button{font-size:14px;padding:0 2px}
+.fdate{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.fdate .btn{padding:0;font-size:22px}
+.fdl{background:none;border:0;color:var(--ink);font:700 30px/1.1 'Barlow Condensed',sans-serif;cursor:pointer;min-height:44px}
+.fbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.fbig small{font:500 16px Inter,sans-serif;color:#b9bcc2}
+.frow{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#d4d6da;margin-top:14px}
+.frow+.meter{margin-top:6px}
+.meter i.pm{background:#f1f0ec}
+.fmeal header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.fmeal h3{font:700 24px/1.1 'Barlow Condensed',sans-serif;margin:0}
+.fent{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:15px Inter,sans-serif;cursor:pointer}
+.fent small{display:block;color:var(--mut);font-size:13px}
+.fk{text-align:right;font:700 22px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.fk small{font:400 12px Inter,sans-serif;margin-top:3px}
+.fadd{margin-top:6px}
+.fbc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#fsheet input:not([type=file]),#fsheet select{width:100%;height:46px;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+#fsheet .wu input{padding-right:44px}
+.fmsg{margin:0;font-size:14px;color:var(--mut)}.fmsg:empty{display:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;margin-right:8px;vertical-align:-2px;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.fb{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.fan{font:700 28px/1.1 'Barlow Condensed',sans-serif;margin:0}
+.famt{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}
+#fsheet #famt{font:700 26px 'Barlow Condensed',sans-serif;text-align:center}
+.fprev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.fprev div{background:var(--field);border-radius:10px;padding:8px 4px}
+.fprev b{display:block;font:700 26px/1.1 'Barlow Condensed',sans-serif}.fprev span{font-size:12px;color:var(--mut)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:400px){.tabs a{font-size:10px;letter-spacing:-.2px}.tabs svg{width:21px;height:21px}}
+@media(max-width:340px){.tabs a{font-size:9px;letter-spacing:-.3px}}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -259,7 +290,7 @@ body.resting{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .fig{position:relative;height:260px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .empty h2{font:700 30px/1.1 'Barlow Condensed',sans-serif;margin:0 0 6px}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:6}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:12px;color:var(--mut);text-decoration:none;min-height:58px}
 .tabs a.on{color:var(--red)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -281,12 +312,15 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <main id="main"><div class="card">Loading…</div></main>
 <div id="rest" hidden role="timer" aria-live="off"><button class="rtap" data-act="rsheet" aria-label="Open rest timer"><small>Rest</small><span id="restt">0:00</span></button><button data-act="rest" data-d="-15" aria-label="15 seconds less">−15s</button><button data-act="rest" data-d="15" aria-label="15 seconds more">+15s</button><button data-act="rest" data-d="60" aria-label="One minute more">+1m</button><button data-act="rest" data-d="0" aria-label="Stop timer">Stop</button></div>
 <div id="asheet" hidden role="dialog" aria-modal="true" aria-labelledby="atitle"><div class="rsb" data-act="aclose"></div><div class="rsp xsp asp"><div class="rsh"><b id="atitle">Coach</b><button class="btn sm ghost" data-act="aclose">Close</button></div><div id="abody"></div></div></div>
+<div id="fsheet" hidden role="dialog" aria-modal="true" aria-label="Add food"><div class="rsb" data-act="fclose"></div><div class="rsp xsp"><div class="rsh"><b id="ftitle">Add food</b><button class="btn sm ghost" data-act="fclose">Close</button></div><div id="fbody" style="display:grid;gap:12px"></div></div></div>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
 <div id="hsheet" hidden role="dialog" aria-modal="true" aria-labelledby="htitle"><div class="rsb" data-act="hclose"></div><div class="rsp xsp"><div class="rsh"><b id="htitle">History</b><button class="btn sm ghost" data-act="hclose">Close</button></div><div id="hbody"></div></div></div>
 <div id="xsheet" hidden role="dialog" aria-modal="true" aria-label="Swap exercise"><div class="rsb" data-act="xclose"></div><div class="rsp xsp"><div class="rsh"><b id="xtitle">Swap exercise</b><button class="btn sm ghost" data-act="xclose">Close</button></div><div id="xbody"></div></div></div>
 <div id="rsheet" hidden role="dialog" aria-modal="true" aria-label="Rest timer"><div class="rsb" data-act="rclose"></div><div class="rsp"><div class="rsh"><b>Rest timer</b><button class="btn sm ghost" data-act="rclose">Close</button></div><div id="rsbody"></div></div></div>
 <div id="toast" hidden></div>
 <nav class="tabs" id="tabs">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/></svg>Today</a>
+  <a href="#food" data-v="food"><svg viewBox="0 0 24 24"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-2.5 1.5-4 4.5-4 9h4"/></svg>Food</a>
   <a href="#programs" data-v="programs"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Programs</a>
   <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
   <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 19l5-6 4 3 7-9"/></svg>Progress</a>
@@ -794,6 +828,7 @@ function coachText(){const now=Date.now(),D=864e5,u=P.unit,pg=PG[P.active],ps=P.
  for(const l of ls){t+=`\n${sdate(l.ts)} · ${l.progName} · ${l.label}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
   for(const x of l.ex)t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)}${x.sets.some(z=>!z.x&&z.done&&+z.reps<z.r)||x.sets.some(z=>!z.done)?` (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})`:''}${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`+(x.cm?`    comment: ${x.cm}\n`:'');
   if(l.notes)t+=`  Notes: ${l.notes}\n`}
+ {const fc=foodCoach();if(fc)t+=`\n${fc}\n`}
  if(r.items.length)t+=`\nIron Log’s automatic coach notes:\n${r.items.map(i=>`- ${i.title}: ${i.body}`).join('\n')}\n`;
  return t+`\nPlease review this like an experienced strength coach: what’s going well, what’s holding me back, and what I should change over the next 4 weeks (weights, sets and reps, accessories, recovery). Ask me anything you need to know first.`}
 /* adding an exercise (today only, or to this day of the program) */
@@ -892,7 +927,7 @@ function vPrefs(){const pg=PG[P.active],ps=P.progs[P.active];
  <details style="margin-top:10px"><summary>Restore from a backup</summary><p class="mut" style="margin:0 0 8px">Restoring replaces your programs and settings with the backup’s and adds its workouts to your history. To move from the Claude version: there, go to Settings and tap Copy backup, then paste it below.</p><label class="btn" style="width:100%">Choose a backup file<input type="file" accept=".json,application/json,text/plain" data-in="impf" hidden></label><p class="mut" style="margin:10px 0 6px">Or paste backup text:</p><textarea id="impt" rows="4" placeholder="Paste a backup here"></textarea><div style="margin-top:8px"><button class="btn sm" data-act="imp">Restore</button></div></details></div>
  <div class="card"><b>About</b><p class="mut" style="margin:4px 0 10px">Iron Log ${/^\d/.test(APP_VERSION)?'version '+APP_VERSION:'(test build)'}</p><div class="acts"><button class="btn" data-act="upd">Check for updates</button></div><p id="updmsg" class="mut" style="margin:8px 0 0" aria-live="polite"></p></div>`}
 
-const VIEWS={days:vDays,coach:vCoachTab,today:vToday,programs:vPrograms,history:vHistory,progress:vProgress,plates:vPlates,prefs:vPrefs};
+const VIEWS={days:vDays,coach:vCoachTab,food:vFood,today:vToday,programs:vPrograms,history:vHistory,progress:vProgress,plates:vPlates,prefs:vPrefs};
 const curView=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
 function render(){const v=curView();$('#main').innerHTML=VIEWS[v]();if(v==='history'&&HL){const id=HL;setTimeout(()=>{const el=document.getElementById('log_'+id);if(el)el.scrollIntoView({block:'center'});setTimeout(()=>{if(HL===id){HL=null;if(el)el.classList.remove('flash')}},2400)},60)}document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='days'?'programs':v)));
  if(RO){RO.disconnect();RO=null}if(v==='progress'&&$('#chart')){RO=new ResizeObserver(drawChart);RO.observe($('#chart'))}}
@@ -1025,7 +1060,7 @@ const ACT={
  invReset(){P.inv=P.inv||{};P.inv[P.unit]=defaults().inv[P.unit];saveP();render();toast('Plates reset')},
  reset(){RST=true;render()},resetNo(){RST=false;render()},
  resetYes(){delete P.progs[P.active];P.active=null;P.draft=null;RST=false;saveP();location.hash='#programs'},
- copy(){const txt=JSON.stringify({app:'ironlog',profile:P,logs:L,weights:W});try{navigator.clipboard.writeText(txt).then(()=>{toast('Backup copied. Paste it somewhere safe.');P.lastBk=Date.now();saveP()},()=>showRaw(txt))}catch(e){showRaw(txt)}},
+ copy(){const txt=JSON.stringify({app:'ironlog',profile:P,logs:L,weights:W,food:{lib:FL,days:FD}});try{navigator.clipboard.writeText(txt).then(()=>{toast('Backup copied. Paste it somewhere safe.');P.lastBk=Date.now();saveP()},()=>showRaw(txt))}catch(e){showRaw(txt)}},
  bkSave(){saveBackup()},
  bkLater(){P.bkSnooze=new Date().toDateString();saveP();render()},
  upd(){checkUpdate(true)},
@@ -1033,7 +1068,7 @@ const ACT={
  async imp(){let o;try{o=JSON.parse($('#impt').value)}catch(e){toast('That backup couldn’t be read');return}
   if(!o||!o.profile){toast('That doesn’t look like an Iron Log backup');return}
   P={...defaults(),...o.profile};const ids=new Set(L.map(l=>l.id)),add=(o.logs||[]).filter(l=>l&&l.id&&!ids.has(l.id));
-  saveP();for(const l of add){const{id,...b}=l;L.push(l);if(logCol){try{await logCol.doc(id).set(b)}catch(e){}}}L.sort((a,b)=>b.ts-a.ts);saveLocal();const nw=mergeW(o.weights||[]);toast(`Restored, with ${add.length} workouts${nw?` and ${nw} weigh-ins`:''} added`);render()}
+  saveP();for(const l of add){const{id,...b}=l;L.push(l);if(logCol){try{await logCol.doc(id).set(b)}catch(e){}}}L.sort((a,b)=>b.ts-a.ts);saveLocal();const nw=mergeW(o.weights||[]);let nf=0;if(o.food&&typeof o.food==='object'){const lib=fDef(o.food.lib);FL={set:{...lib.set},foods:{...lib.foods,...FL.foods},recent:[...new Set([...FL.recent,...lib.recent])].slice(0,30)};for(const[k,v]of Object.entries(o.food.days||{}))if(v&&Array.isArray(v.e)&&!(FD[k]&&FD[k].e&&FD[k].e.length)){FD[k]={e:v.e};nf++}fSaveLocal()}toast(`Restored, with ${add.length} workouts${nw?`, ${nw} weigh-ins`:''}${nf?`, ${nf} days of food`:''} added`);render()}
 };
 function showC(t){const a=$('#ctext');if(a){a.hidden=false;a.value=t;a.select();toast('Copy the text in the box')}}
 function showRaw(txt){const t=$('#impt');if(t){t.closest('details').open=true;t.value=txt;t.select();toast('Copy the text in the box')}}
@@ -1137,7 +1172,7 @@ function aiToday(){const pg=PG[P.active],ps=P.progs[P.active],d=getDraft(),u=P.u
   const wu=e.wu||[];if(wu.length)t+=`\n   warm-ups ${wu.filter(w=>w.done).length}/${wu.length} done`;
   if(e.cm)t+=`\n   lifter's comment: ${e.cm}`;
   e.sets.forEach((s,j)=>{t+=`\n   set ${j+1}${s.x?' (extra)':''}: ${+s.w?n2(+s.w):'bodyweight'}×${s.r}${s.a?'+':''}${+s.p&&+s.w!==+s.p?` (planned ${n2(+s.p)})`:''} ${s.done?`DONE, ${s.reps} reps`:'not done'}`})});
- if(d.notes)t+=`\nWorkout notes: ${d.notes}`;return t}
+ if(d.notes)t+=`\nWorkout notes: ${d.notes}`;{const fc=foodCoach();if(fc)t+=`\n${fc}`}return t}
 
 function aiHist(c){const out=[];for(const m of c.msgs.slice(-16)){if(m.role==='error')continue;if(m.role==='assistant'&&(!m.text||m.text==='(no answer)')&&!(m.acts&&m.acts.length))continue;let text=m.text||'';
   if(m.role==='assistant'&&m.acts&&m.acts.length)text+=`\n[Proposed: ${m.acts.map(a=>`${a.label} (${a.state==='applied'?'applied':a.state==='dismissed'?'declined':a.state==='invalid'?'could not apply':'not answered yet'})`).join('; ')}]`;
@@ -1256,6 +1291,193 @@ document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.
  if(k==='aikey'){const b=$('[data-act=aitest]');if(b)b.disabled=!c.key}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&ev.target&&ev.target.id==='atext'){ev.preventDefault();ACT.asend()}});
 
+/* ---------- food (ported from the Iron Log web version; Claude features run on the lifter's own API key) ---------- */
+const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
+const fDef=o=>{o=o||{};return{set:{kcal:2300,kcalWe:2300,pro:235,...(o.set||{})},foods:{...(o.foods||{})},recent:Array.isArray(o.recent)?o.recent.slice():[]}};
+let FL=fDef(),FD={};
+try{const a=localStorage.getItem('ironlog.fl');if(a)FL=fDef(JSON.parse(a));const b=localStorage.getItem('ironlog.fd');if(b)FD=JSON.parse(b)||{}}catch(e){}
+const pad2=n=>String(n).padStart(2,'0'),dk=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`,r0=x=>Math.round(+x||0);
+let FDATE=new Date();FDATE.setHours(12,0,0,0);
+function fSaveLocal(){try{localStorage.setItem('ironlog.fl',JSON.stringify(FL));localStorage.setItem('ironlog.fd',JSON.stringify(FD))}catch(e){toast('Phone storage is full: food not saved.')}}
+const fSaveLib=fSaveLocal,fPutDay=()=>fSaveLocal();
+function fRe(){if(curView()==='food')safeRender();if(!$('#fsheet').hidden&&FS.mode==='tabs'&&FS.tab==='mine')fDraw()}
+const isWE=d=>d.getDay()===0||d.getDay()===6;
+const fTargetOn=d=>+(isWE(d)?FL.set.kcalWe:FL.set.kcal)||0;
+const fTarget=()=>fTargetOn(FDATE);
+const fEntriesOn=k=>(FD[k]&&FD[k].e)||[];
+const fEntries=()=>fEntriesOn(dk(FDATE));
+const fTot=es=>es.reduce((a,e)=>(a.k+=+e.k||0,a.p+=+e.p||0,a.c+=+e.c||0,a.f+=+e.f||0,a),{k:0,p:0,c:0,f:0});
+/* nutrition lines for the coach: today so far, and the last 7 logged days */
+function foodCoach(){const now=new Date(),tk=dk(now),t=fTot(fEntriesOn(tk)),days=[];
+ for(let i=1;i<=7;i++){const d=new Date(now);d.setDate(d.getDate()-i);const k=dk(d),es=fEntriesOn(k);if(es.length)days.push({k,t:fTot(es),tg:fTargetOn(d)})}
+ if(!days.length&&!fEntriesOn(tk).length)return'';
+ let s=`Food log (targets: ${r0(FL.set.kcal)} kcal weekdays, ${r0(FL.set.kcalWe)} weekends, ${r0(FL.set.pro)} g protein).`;
+ if(fEntriesOn(tk).length)s+=` Today so far: ${r0(t.k)} kcal, ${r0(t.p)} g protein.`;
+ if(days.length){const a=days.reduce((x,d)=>(x.k+=d.t.k,x.p+=d.t.p,x),{k:0,p:0});s+=` Last ${days.length} logged day${days.length>1?'s':''}: average ${r0(a.k/days.length)} kcal and ${r0(a.p/days.length)} g protein (${days.map(d=>`${d.k.slice(5)} ${r0(d.t.k)}/${r0(d.tg)}`).join(', ')}). Days without entries may just be unlogged.`}
+ return s}
+
+function vFood(){const k=dk(FDATE),today=dk(new Date()),es=fEntries(),t=fTot(es),tk=fTarget(),left=tk-t.k,pro=+FL.set.pro||0;
+ const lbl=k===today?'Today':FDATE.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+ let h=`<div class="fdate"><button class="btn sm" data-act="fday" data-d="-1" aria-label="Previous day">‹</button><button class="fdl" data-act="fday" data-d="0" aria-label="Go to today">${esc(lbl)}</button><button class="btn sm" data-act="fday" data-d="1" aria-label="Next day"${k>=today?' disabled':''}>›</button></div>`;
+ h+=`<section class="hero"><div class="pn">${isWE(FDATE)?'Weekend target':'Weekday target'}</div><h1 class="fbig">${r0(Math.abs(left)).toLocaleString()}<small>${left>=0?'kcal left':'kcal over'}</small></h1>
+ <div class="frow"><span>Calories</span><span>${r0(t.k).toLocaleString()} / ${r0(tk).toLocaleString()}</span></div><div class="meter"><i style="width:${tk?Math.min(100,t.k/tk*100):0}%${left<0?';background:#ff9f1c':''}"></i></div>
+ <div class="frow"><span>Protein</span><span>${r0(t.p)} / ${r0(pro)} g</span></div><div class="meter"><i class="pm" style="width:${pro?Math.min(100,t.p/pro*100):0}%"></i></div>
+ <div class="mt">Carbs ${r0(t.c)} g · Fat ${r0(t.f)} g</div></section>`;
+ h+=MEALS.map((m,mi)=>{const list=es.map((e,j)=>[e,j]).filter(([e])=>(+e.m||0)===mi),mk=list.reduce((a,[e])=>a+(+e.k||0),0);
+  return`<section class="card fmeal"><header><h3>${m}</h3><span class="mut">${list.length?r0(mk)+' kcal':''}</span></header>${list.map(([e,j])=>`<button class="fent" data-act="fedit" data-j="${j}"><span><b>${esc(e.n)}</b><small>${esc(e.q||'')}</small></span><span class="fk">${r0(e.k)}<small>${r0(e.p)} g protein</small></span></button>`).join('')}<button class="lnk fadd" data-act="fadd" data-m="${mi}">+ Add food</button></section>`}).join('');
+ h+=`<details class="card"><summary>Daily targets</summary>
+ <label class="fld"><span>Calories, Monday to Friday</span><span class="wu"><input inputmode="numeric" data-in="fset" data-k="kcal" value="${r0(FL.set.kcal)}"><em>kcal</em></span></label>
+ <label class="fld"><span>Calories, Saturday and Sunday</span><span class="wu"><input inputmode="numeric" data-in="fset" data-k="kcalWe" value="${r0(FL.set.kcalWe)}"><em>kcal</em></span></label>
+ <label class="fld"><span>Protein</span><span class="wu"><input inputmode="numeric" data-in="fset" data-k="pro" value="${r0(FL.set.pro)}"><em>g</em></span></label></details>`;
+ return h}
+
+/* add-food sheet */
+const FS={mode:'tabs',tab:'scan',m:0,q:'',res:null,busy:'',msg:'',f:null,j:null,amt:'1',unit:'s',form:null,shot:'',quick:{n:'',k:'',p:'',c:'',f:''}};
+const fMsg=()=>`<p class="fmsg" aria-live="polite">${FS.busy?'<span class="spin"></span>'+esc(FS.busy):esc(FS.msg)}</p>`;
+function fItem(f){return`<button class="xi" data-act="fpick" data-id="${esc(f.id)}"><span>${esc(f.n)}${f.b||f.est?`<small class="fb">${esc([f.b,f.est?'Estimate':''].filter(Boolean).join(' · '))}</small>`:''}</span><small>${r0(f.per.k)} kcal · ${r0(f.per.p)} g P<br>per ${esc(f.sl)}</small></button>`}
+function fMatch(q){q=q.trim().toLowerCase();if(!q)return[];return Object.values(FL.foods).filter(f=>(f.n+' '+(f.b||'')).toLowerCase().includes(q)).slice(0,20)}
+function fResHTML(){const q=FS.q.trim();if(!q)return`<p class="mut" style="margin:0">Your saved foods show first. For anything else, Claude gives estimates from standard nutrition tables.</p>`;
+ const mine=fMatch(q);let h=mine.length?`<p class="xh">Your foods</p>`+mine.map(fItem).join(''):'';
+ if(FS.res&&FS.res.q===q)h+=`<p class="xh">Estimates from Claude</p>`+(FS.res.list.length?FS.res.list.map(fItem).join(''):'<p class="mut">No estimates came back. Try different words.</p>');
+ else h+=`<button class="btn" data-act="fask" style="width:100%;margin-top:8px"${FS.busy?' disabled':''}>Ask Claude to estimate “${esc(q)}”</button>`;
+ return h}
+function fDraw(){if(FS.mode==='amt')return fAmtDraw();if(FS.mode==='form')return fFormDraw();
+ $('#ftitle').textContent='Add to '+MEALS[FS.m];
+ let h=`<div class="seg seg4" role="group" aria-label="How to add">${[['scan','Scan'],['search','Search'],['mine','My foods'],['quick','Quick']].map(([k,l])=>`<button class="${FS.tab===k?'on':''}" data-act="ftab" data-t="${k}" aria-pressed="${FS.tab===k}">${l}</button>`).join('')}</div>`+fMsg();
+ if(FS.tab==='scan')h+=`<button class="btn pri big" data-act="fshot" data-s="bc"${FS.busy?' disabled':''}>Take a photo of the barcode</button>
+  <p class="mut" style="margin:0">Get close so the barcode fills most of the photo, flat and sharp. Products you’ve scanned before come up straight away. A new one is looked up in Open Food Facts, or you can take one photo of its nutrition label.</p>
+  <div class="fbc"><input id="fbcin" inputmode="numeric" placeholder="Or type the barcode number" autocomplete="off" aria-label="Barcode number"><button class="btn" data-act="fbctype">Look up</button></div>`;
+ else if(FS.tab==='search')h+=`<input id="fq" data-in="fq" type="search" placeholder="Chicken thighs, Greek yogurt…" value="${esc(FS.q)}" autocomplete="off" aria-label="Search foods"><div id="fres">${fResHTML()}</div>`;
+ else if(FS.tab==='mine'){const rec=FL.recent.map(id=>FL.foods[id]).filter(Boolean),rest=Object.values(FL.foods).filter(f=>!FL.recent.includes(f.id)).sort((a,b)=>a.n.localeCompare(b.n));
+  h+=`<button class="btn" data-act="fnew">+ New food from a label</button>`+(rec.length?'<div><p class="xh">Recent</p>'+rec.map(fItem).join('')+'</div>':'')+(rest.length?'<div><p class="xh">All saved</p>'+rest.map(fItem).join('')+'</div>':'')+(!rec.length&&!rest.length?'<p class="mut" style="margin:0">Every food you log is saved here, so next time it’s one tap.</p>':'')}
+ else{const Q=FS.quick,fl=(k,l,u)=>`<label class="fld" style="margin:0"><span>${l}</span>${u?`<span class="wu"><input data-in="fqk" data-k="${k}" inputmode="decimal" value="${esc(Q[k])}"><em>${u}</em></span>`:`<input data-in="fqk" data-k="${k}" value="${esc(Q[k])}" autocomplete="off">`}</label>`;
+  h+=fl('n','Name (optional)')+`<div class="f2">${fl('k','Calories','kcal')}${fl('p','Protein','g')}${fl('c','Carbs','g')}${fl('f','Fat','g')}</div><button class="btn pri big" data-act="fqadd">Add to ${MEALS[FS.m]}</button>`}
+ $('#fbody').innerHTML=h}
+function fOpen(m){Object.assign(FS,{mode:'tabs',m,msg:'',busy:'',res:null});$('#fsheet').hidden=false;fDraw();$('#fsheet .rsp').scrollTop=0}
+function fClose(){$('#fsheet').hidden=true;FS.mode='tabs';FS.msg=''}
+
+/* amount */
+function fOpenAmt(f,j){const e=j!=null?fEntries()[j]:null;Object.assign(FS,{f,j,amt:e&&f.src!=='quick'?String(e.amt):'1',unit:e&&e.unit==='g'&&f.sg?'g':'s',mode:'amt',msg:''});if(e)FS.m=+e.m||0;fDraw();$('#fsheet .rsp').scrollTop=0}
+function fMult(){const q=parseFloat(FS.amt)||0;return FS.unit==='g'&&FS.f.sg?q/FS.f.sg:q}
+function fPrev(){const m=fMult(),p=FS.f.per;return[['k','kcal'],['p','protein'],['c','carbs'],['f','fat']].map(([k,l])=>`<div><b>${r0(p[k]*m)}</b><span>${l}${k==='k'?'':' g'}</span></div>`).join('')}
+function fAmtDraw(){const f=FS.f,p=f.per,ed=FS.j!=null;$('#ftitle').textContent=ed?'Edit entry':'Add to '+MEALS[FS.m];
+ $('#fbody').innerHTML=`${ed?'':'<button class="btn sm ghost" data-act="fback" style="justify-self:start;padding:0">← Back</button>'}
+ <div><h3 class="fan">${esc(f.n)}</h3><div class="mut">${esc([f.b,f.est?'Estimate':'',f.src==='quick'?'':`${r0(p.k)} kcal per ${f.sl}`].filter(Boolean).join(' · '))}</div></div>
+ ${f.src==='quick'?'':`<div class="famt"><input id="famt" data-in="famt" inputmode="decimal" value="${esc(FS.amt)}" aria-label="Amount"><select data-in="funit" aria-label="Unit"><option value="s"${FS.unit==='s'?' selected':''}>× ${esc(f.sl)}</option>${f.sg?`<option value="g"${FS.unit==='g'?' selected':''}>grams</option>`:''}</select></div>`}
+ <select data-in="fmeal" aria-label="Meal">${MEALS.map((x,i)=>`<option value="${i}"${i===FS.m?' selected':''}>${x}</option>`).join('')}</select>
+ <div class="fprev" id="fprev">${fPrev()}</div>
+ <div class="acts"><button class="btn pri big" data-act="fsave">${ed?'Save':'Add to '+MEALS[FS.m]}</button>${ed?'<button class="btn" data-act="fdel">Delete entry</button>':''}${!ed&&FL.foods[f.id]?'<button class="btn sm ghost" data-act="fforget">Remove from my foods</button>':''}</div>`}
+function fSave(){const f=FS.f,m=fMult();if(!(m>0)){toast('Enter an amount');return}const q=parseFloat(FS.amt),p=f.per,k=dk(FDATE),ed=FS.j!=null;
+ const e={id:'e'+Date.now().toString(36),fid:f.src==='quick'?null:f.id,n:f.n,amt:q,unit:FS.unit,q:f.src==='quick'?(f.q||'Quick add'):FS.unit==='g'?`${n2(q)} g`:(q===1?f.sl:`${n2(q)} × ${f.sl}`),m:FS.m,k:+(p.k*m).toFixed(1),p:+(p.p*m).toFixed(1),c:+(p.c*m).toFixed(1),f:+(p.f*m).toFixed(1)};
+ if(f.src!=='quick'&&f.id){FL.foods[f.id]=clone(f);FL.recent=[f.id,...FL.recent.filter(x=>x!==f.id)].slice(0,30);fSaveLib()}
+ FD[k]=FD[k]||{e:[]};const arr=FD[k].e.slice();if(ed&&arr[FS.j])arr[FS.j]={...e,id:arr[FS.j].id||e.id};else arr.push(e);FD[k].e=arr;
+ fPutDay(k);fClose();render();toast(ed?'Entry updated':`Added ${f.n}`)}
+
+/* new food form */
+function fFormDraw(){const F=FS.form;$('#ftitle').textContent=F.bc?'New product':'New food';
+ const fld=(k,l,u,mode)=>`<label class="fld" style="margin:0"><span>${l}</span>${u?`<span class="wu"><input data-in="ff" data-k="${k}" inputmode="${mode||'decimal'}" value="${esc(F[k])}"><em>${u}</em></span>`:`<input data-in="ff" data-k="${k}" value="${esc(F[k])}" autocomplete="off">`}</label>`;
+ $('#fbody').innerHTML=`<button class="btn sm ghost" data-act="fback" style="justify-self:start;padding:0">← Back</button>
+ ${F.bc?`<p class="mut" style="margin:0">${F.off?`Found barcode ${esc(F.bc)} in Open Food Facts. Check the numbers against the package, then save.`:`Barcode ${esc(F.bc)} isn’t saved yet. Take one photo of the nutrition label and Claude fills this in. After that, scanning it finds it instantly.`}</p>`:'<p class="mut" style="margin:0">Take a photo of the nutrition label and Claude fills this in, or type it yourself.</p>'}
+ <button class="btn ${F.off?'':'pri'}" data-act="fshot" data-s="label"${FS.busy?' disabled':''}>Photo of the nutrition label</button>${fMsg()}
+ ${fld('n','Name')}${fld('b','Brand (optional)')}${fld('sl','Serving size, as printed')}${fld('sg','Grams per serving (optional)','g')}
+ <div class="f2">${fld('k','Calories','kcal','numeric')}${fld('p','Protein','g')}${fld('c','Carbs','g')}${fld('f','Fat','g')}</div>
+ <button class="btn pri big" data-act="fformsave">Save and log it</button>`}
+function fNewForm(bc){FS.form={n:'',b:'',sl:'',sg:'',k:'',p:'',c:'',f:'',bc:bc||''};FS.mode='form';FS.msg='';fDraw();$('#fsheet .rsp').scrollTop=0}
+
+/* Claude, through the lifter's API key */
+function fNoKey(){FS.msg='Claude features need your API key. Add it in Settings → Live coach. You can still type foods in yourself.';fDraw()}
+async function fClaude(prompt,images,quick){const c=aiCfg(),m=AIM[quick?'haiku':c.model]||AIM.sonnet,content=[];
+ for(const b of images||[]){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})}
+ content.push({type:'text',text:prompt});
+ const body={model:m.id,max_tokens:4000,output_config:{effort:'low'},messages:[{role:'user',content}]};
+ let j=await aiCall(body),t=((j&&j.content)||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+ if(!t.trim()&&j&&j.stop_reason==='max_tokens'){j=await aiCall({...body,max_tokens:12000});t=((j&&j.content)||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n')}
+ return t}
+async function fJSON(prompt,images,quick){const t=await fClaude(prompt,images,quick),m=String(t||'').match(/[\[{][\s\S]*[\]}]/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
+const fErr=e=>(e&&e.message)||'Couldn’t get an answer. Try again.';
+const fBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+async function fImg(file,max){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}}
+function fScale(c,w){const sc=w/Math.max(c.width,c.height);if(sc>=1)return c;const d=document.createElement('canvas');d.width=Math.round(c.width*sc);d.height=Math.round(c.height*sc);d.getContext('2d').drawImage(c,0,0,d.width,d.height);return d}
+function fFromAI(x,id){if(!x||typeof x!=='object')return null;const k=+x.kcal,n=String(x.name||'').trim().slice(0,80);if(!n||!isFinite(k)||k<0)return null;const sg=+x.serving_g>0?+x.serving_g:null;
+ return{id,n,b:String(x.brand||'').trim().slice(0,40),per:{k,p:+x.protein||0,c:+x.carbs||0,f:+x.fat||0},sg,sl:String(x.serving_label||(sg?sg+' g':'1 serving')).slice(0,40),src:'ai',est:1}}
+async function fAsk(){const q=FS.q.trim();if(!q||FS.busy)return;if(!aiOn())return fNoKey();FS.busy='Asking Claude…';FS.msg='';fDraw();
+ try{const v=await fJSON(`You estimate nutrition for a personal food log. The user typed: ${JSON.stringify(q)}
+Reply with ONLY a JSON array of up to 5 likely matches, most likely first. Each item: {"name": short name, "brand": brand or "", "serving_label": like "100 g" or "1 large (50 g)", "serving_g": grams in that serving or null, "kcal": number, "protein": grams, "carbs": grams, "fat": grams}. Values are for that one serving. Use typical USDA or Canadian Nutrient File values for generic foods, and label values if a brand is named. For meat and other raw ingredients, use a 100 g serving and say raw or cooked in the name. If the user typed an amount, still give per-serving values; the app scales them.`,null,true);
+  const arr=Array.isArray(v)?v:v&&Array.isArray(v.items)?v.items:[],t=Date.now().toString(36);
+  FS.res={q,list:arr.map((x,i)=>fFromAI(x,'a'+t+i)).filter(Boolean)}}
+ catch(e){FS.msg=fErr(e)}FS.busy='';if(FS.mode==='tabs')fDraw()}
+
+/* barcode: on-device decode, then Open Food Facts, then a label photo */
+let ZX=null;
+function fZX(){return ZX||(ZX=new Promise((res,rej)=>{if(window.ZXing)return res(window.ZXing);const s=document.createElement('script');s.src='vendor/zxing.min.js';s.onload=()=>window.ZXing?res(window.ZXing):rej(new Error('no zxing'));s.onerror=()=>{ZX=null;rej(new Error('load'))};document.head.appendChild(s)}))}
+async function fDecode(c){
+ if('BarcodeDetector' in window){try{const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});const r=await bd.detect(c);if(r&&r[0]&&r[0].rawValue)return r[0].rawValue}catch(e){}}
+ const Z=await fZX(),hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);hints.set(Z.DecodeHintType.TRY_HARDER,true);
+ const rd=new Z.MultiFormatReader();rd.setHints(hints);
+ for(const w of[1600,1100,700]){try{const src=new Z.HTMLCanvasElementLuminanceSource(fScale(c,w));return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText()}catch(e){}}
+ return null}
+async function fScanImg(file){FS.busy='Reading the barcode…';FS.msg='';fDraw();let code=null,c=null;
+ try{c=await fImg(file,1600);code=await fDecode(c)}catch(e){}
+ if(!code&&c&&aiOn()){FS.busy='Looking closer…';fDraw();
+  try{const v=await fJSON('Read the product barcode (UPC or EAN) in this photo. Reply with ONLY JSON: {"code": "the digits printed under the barcode, or empty if you cannot read them all"}.',[await fBlob(c)],true);code=v&&String(v.code||'').replace(/\D/g,'')||null}catch(e){}}
+ FS.busy='';if(!code){FS.msg='Couldn’t read a barcode in that photo. Try again closer and in good light, or type the number.';fDraw();return}
+ fCode(code)}
+async function fOFF(code){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+ try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,serving_size,serving_quantity,nutriments`,{signal:ac.signal});if(!r.ok)return null;const j=await r.json();const p=j&&j.status===1&&j.product;if(!p)return null;
+  const n=p.nutriments||{},sq=+p.serving_quantity>0?+p.serving_quantity:null,per=sq&&n['energy-kcal_serving']!=null?'serving':'100g',g=k=>{const v=n[k+'_'+per];return v!=null&&isFinite(+v)?String(Math.round(+v*10)/10):''};
+  const kc=g('energy-kcal');if(!kc&&!p.product_name)return null;
+  return{n:String(p.product_name||'').slice(0,80),b:String(p.brands||'').split(',')[0].trim().slice(0,40),sl:per==='serving'?String(p.serving_size||(sq+' g')).slice(0,40):'100 g',sg:per==='serving'?(sq?String(sq):''):'100',k:kc,p:g('proteins'),c:g('carbohydrates'),f:g('fat')}}
+ catch(e){return null}finally{clearTimeout(to)}}
+async function fCode(code){code=String(code||'').replace(/\D/g,'');if(code.length<6){FS.msg='That barcode number looks too short.';fDraw();return}
+ const norm=x=>String(x).replace(/^0+/,''),f=Object.values(FL.foods).find(x=>x.bc&&norm(x.bc)===norm(code));
+ if(f){fOpenAmt(f,null);return}
+ FS.busy='Looking up the barcode…';FS.msg='';fDraw();const o=await fOFF(code);FS.busy='';
+ fNewForm(code);if(o){Object.assign(FS.form,o,{bc:code,off:1});fDraw()}}
+async function fLabel(file){if(!aiOn())return fNoKey();
+ FS.busy='Reading the label…';FS.msg='';fDraw();
+ try{const c=await fImg(file,1600);const v=await fJSON(`This photo should show a Nutrition Facts table (Canadian or US), maybe with the front of the package. Read it. Reply with ONLY JSON: {"name": product name if visible else "", "brand": brand if visible else "", "serving_label": serving size as printed, like "3/4 cup (175 g)", "serving_g": grams in one serving as a number, or null if not shown, "kcal": calories per serving, "protein": g per serving, "carbs": g per serving, "fat": g per serving}. If it is not a nutrition label, reply {"error": "short reason"}.`,[await fBlob(c)]);
+  const F=FS.form;if(!v||v.error||!F){FS.msg=v&&v.error?'Couldn’t read that: '+String(v.error).slice(0,120):'Couldn’t read that label. Try a closer, flatter photo.'}
+  else{for(const[k,src]of[['n','name'],['b','brand'],['sl','serving_label']])if(v[src])F[k]=String(v[src]).slice(0,80);
+   for(const[k,src]of[['sg','serving_g'],['k','kcal'],['p','protein'],['c','carbs'],['f','fat']])if(v[src]!=null&&v[src]!==''&&isFinite(+v[src]))F[k]=String(+v[src]);
+   FS.msg='Check these against the label, then save.'}}
+ catch(e){FS.msg=fErr(e)}FS.busy='';if(FS.mode==='form')fDraw()}
+$('#fcam').addEventListener('change',ev=>{const file=ev.target.files&&ev.target.files[0];if(!file)return;if(FS.shot==='label')fLabel(file);else fScanImg(file)});
+
+Object.assign(ACT,{
+ fday(b){const d=+b.dataset.d;if(!d){FDATE=new Date();FDATE.setHours(12,0,0,0)}else{const n=new Date(FDATE);n.setDate(n.getDate()+d);if(dk(n)>dk(new Date()))return;FDATE=n}render()},
+ fadd(b){fOpen(+b.dataset.m)},
+ fedit(b){const j=+b.dataset.j,e=fEntries()[j];if(!e)return;FS.m=+e.m||0;$('#fsheet').hidden=false;
+  const f=e.fid&&FL.foods[e.fid];if(f){fOpenAmt(f,j);return}
+  fOpenAmt({id:null,n:e.n,q:e.q,per:{k:+e.k||0,p:+e.p||0,c:+e.c||0,f:+e.f||0},sg:null,sl:'entry',src:'quick'},j)},
+ fclose(){fClose()},
+ ftab(b){FS.tab=b.dataset.t;FS.msg='';fDraw();if(FS.tab==='search'){const i=$('#fq');if(i)i.focus()}},
+ fshot(b){FS.shot=b.dataset.s;const i=$('#fcam');i.value='';i.click()},
+ fbctype(){const v=$('#fbcin');if(v)fCode(v.value)},
+ fask(){fAsk()},
+ fpick(b){const id=b.dataset.id,f=FL.foods[id]||(FS.res&&FS.res.list.find(x=>x.id===id));if(f)fOpenAmt(f,null)},
+ fnew(){fNewForm('')},
+ fback(){FS.mode='tabs';FS.msg='';fDraw()},
+ fsave(){fSave()},
+ fdel(){const k=dk(FDATE);if(!FD[k]||FS.j==null)return;const arr=FD[k].e.slice();arr.splice(FS.j,1);FD[k].e=arr;fPutDay(k);fClose();render();toast('Entry deleted')},
+ fforget(){const id=FS.f&&FS.f.id;if(!id)return;delete FL.foods[id];FL.recent=FL.recent.filter(x=>x!==id);fSaveLib();FS.mode='tabs';fDraw();toast('Removed from your foods')},
+ fformsave(){const F=FS.form,k=parseFloat(F.k);if(!F.n.trim()){FS.msg='Give it a name.';fDraw();return}if(!(k>=0)){FS.msg='Enter the calories per serving.';fDraw();return}
+  const sg=parseFloat(F.sg)>0?parseFloat(F.sg):null,food={id:'m'+Date.now().toString(36),n:F.n.trim().slice(0,80),b:F.b.trim().slice(0,40),per:{k,p:parseFloat(F.p)||0,c:parseFloat(F.c)||0,f:parseFloat(F.f)||0},sg,sl:F.sl.trim().slice(0,40)||(sg?n2(sg)+' g':'1 serving'),bc:F.bc||'',src:'me'};
+  FL.foods[food.id]=food;fSaveLib();fOpenAmt(food,null)},
+ fqadd(){const Q=FS.quick,k=parseFloat(Q.k);if(!(k>0)){FS.msg='Enter the calories.';fDraw();return}
+  FS.f={id:null,n:Q.n.trim()||'Quick add',q:'Quick add',per:{k,p:parseFloat(Q.p)||0,c:parseFloat(Q.c)||0,f:parseFloat(Q.f)||0},sg:null,sl:'entry',src:'quick'};FS.j=null;FS.amt='1';FS.unit='s';
+  FS.quick={n:'',k:'',p:'',c:'',f:''};fSave()}
+});
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k||k[0]!=='f'||!/^f(q|set|f|qk|amt|unit|meal)$/.test(k))return;
+ if(k==='fq'){FS.q=t.value;const r=$('#fres');if(r)r.innerHTML=fResHTML()}
+ else if(k==='fset'){FL.set[t.dataset.k]=Math.max(0,parseFloat(t.value)||0);fSaveLib();safeRender()}
+ else if(k==='ff'&&FS.form)FS.form[t.dataset.k]=t.value;
+ else if(k==='fqk')FS.quick[t.dataset.k]=t.value;
+ else if(k==='famt'){FS.amt=t.value;const p=$('#fprev');if(p)p.innerHTML=fPrev()}
+ else if(k==='funit'){const to=t.value,q=parseFloat(FS.amt)||0,sg=FS.f.sg;if(sg&&to!==FS.unit)FS.amt=String(n2(to==='g'?q*sg:q/sg));FS.unit=to;fAmtDraw()}
+ else if(k==='fmeal'){FS.m=+t.value;fAmtDraw()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#fsheet').hidden){fClose();return}if(ev.key!=='Enter')return;const id=ev.target&&ev.target.id;if(id==='fq'){ev.preventDefault();fAsk()}else if(id==='fbcin'){ev.preventDefault();fCode(ev.target.value)}});
+window.addEventListener('hashchange',()=>{if(!$('#fsheet').hidden)fClose()});
+
 {const __r=render;render=function(){__r();aiBtn()}}
 /* ---------- Android app ---------- */
 const APP_VERSION='__APP_VERSION__',REPO='Kawana87/iron-log',APK=`https://github.com/${REPO}/releases/latest/download/iron-log.apk`;
@@ -1268,7 +1490,7 @@ async function nAsk(){if(!LNO)return false;if(notifOK!==null)return notifOK;try{
 /* rest alarm as a real notification, so it rings with the phone locked */
 async function nRest(){if(!LNO)return;const my=++nSeq;try{await LNO.cancel({notifications:[{id:1}]})}catch(e){}if(!RT.end||my!==nSeq)return;if(!(await nAsk())||my!==nSeq||!RT.end)return;
  try{await LNO.schedule({notifications:[{id:1,title:'Rest’s up',body:'Time for your next set.',channelId:'rest',schedule:{at:new Date(RT.end),allowWhileIdle:true}}]})}catch(e){}}
-async function saveBackup(){const txt=JSON.stringify({app:'ironlog',v:APP_VERSION,profile:P,logs:L,weights:W}),name=`IronLog-backup-${new Date().toISOString().slice(0,10)}.json`;
+async function saveBackup(){const txt=JSON.stringify({app:'ironlog',v:APP_VERSION,profile:P,logs:L,weights:W,food:{lib:FL,days:FD}}),name=`IronLog-backup-${new Date().toISOString().slice(0,10)}.json`;
  const done=()=>{P.lastBk=Date.now();P.bkSnooze='';saveP();render();toast('Backup saved')};
  if(FSY&&SHR){try{const r=await FSY.writeFile({path:name,data:txt,directory:'CACHE',encoding:'utf8'});await SHR.share({title:'Iron Log backup',files:[r.uri],dialogTitle:'Save your Iron Log backup'});done()}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))toast('Couldn’t save the file. Try Copy backup as text instead.')}return}
  try{const b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}catch(e){ACT.copy()}}
@@ -1307,7 +1529,7 @@ function banners(){let h='';const hasUpd=/^\d/.test(APP_VERSION)&&UPD.tag&&newer
  if(NATIVE&&L.length>=3&&age>7*864e5&&P.bkSnooze!==new Date().toDateString())h+=`<div class="card bnr"><b>Back up your workouts</b><p class="mut">${P.lastBk?`Your last backup was ${Math.floor(age/864e5)} days ago.`:'You haven’t saved a backup yet.'} Everything lives on this phone, so losing it or uninstalling the app would erase your history.</p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-act="bkSave">Save backup</button><button class="btn sm ghost" data-act="bkLater">Not today</button></div></div>`;
  return h}
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.in!=='impf'||!t.files||!t.files[0])return;const f=t.files[0],rd=new FileReader();rd.onload=()=>{const a=$('#impt');if(a){a.value=String(rd.result||'');ACT.imp()}};rd.onerror=()=>toast('That file couldn’t be read');rd.readAsText(f)});
-if(APPP){APPP.addListener('backButton',()=>{if($('#asheet')&&!$('#asheet').hidden)return ACT.aclose();if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='today'&&typeof PV!=='undefined'&&PV>0)return ACT.up0();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
+if(APPP){APPP.addListener('backButton',()=>{if($('#asheet')&&!$('#asheet').hidden)return ACT.aclose();if($('#fsheet')&&!$('#fsheet').hidden)return ACT.fclose();if(!$('#hsheet').hidden)return ACT.hclose();if(!$('#xsheet').hidden)return ACT.xclose();if(!$('#rsheet').hidden)return ACT.rclose();const v=curView();if(v==='today'&&typeof PV!=='undefined'&&PV>0)return ACT.up0();if(v==='days'){location.hash='#programs';return}if(location.hash&&v!=='today'){location.hash='#today';return}try{APPP.minimizeApp()}catch(e){APPP.exitApp()}});
  APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false);if(P.hc&&Date.now()-(+P.hcLast||0)>5*60000)hcSync(false);else if(curView()==='prefs')hcRefresh().then(()=>{const c=$('#hccard');if(c)c.outerHTML=hcCard()})}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
 if(HWP)setTimeout(()=>{if(P.hc)hcSync(false);else hcRefresh().then(()=>{if(curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard()}})},900);
