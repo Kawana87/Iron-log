@@ -83,6 +83,9 @@ body.typing main{padding-bottom:16px}
 .ain textarea{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);resize:none}
 .achips{display:flex;flex-wrap:wrap;gap:6px}
 #abtn[hidden]{display:none}
+.excm{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);resize:vertical;min-height:40px}
+.exc{display:block;font-size:13px;color:var(--mut);font-style:italic;margin:2px 0 0}
+.aifb{white-space:pre-wrap;line-height:1.45;margin:6px 0 0}
 .hint{font-size:12px;color:var(--mut);line-height:1.2}
 .hint b{color:var(--red);font-weight:600}
 .chk{width:48px;height:44px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
@@ -589,7 +592,7 @@ function xcToday(i){const d=P.draft;if(!d||!d.ex[i])return;const e=d.ex[i],c=xcO
  if(!e.acc&&!e.sw){try{const bb=build(PG[P.active],P.progs[P.active]),y=bb&&bb.ex.find(z=>z.key===e.key);if(y&&y.sets[0]){const nw=y.sets[0].w;for(const s of out)if(!s.done){s.w=nw;s.p=nw}}}catch(_){}}
  e.sets=[...out,...xs]}
 function vToday(){let h='';
- if(SUM)h+=`<div class="card sum"><div class="sumh"><b>Workout saved</b><button class="btn sm ghost" data-act="dismiss">Close</button></div>${SUM.prs.length?`<p class="prs">${SUM.prs.map(esc).join('<br>')}</p>`:''}<ul>${SUM.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${SUM.coach&&SUM.coach.length?`<div class="coachn"><b>Coach</b><ul>${SUM.coach.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}<button class="lnk" data-act="coach">Coach review</button></div>`;
+ if(SUM)h+=`<div class="card sum"><div class="sumh"><b>Workout saved</b><button class="btn sm ghost" data-act="dismiss">Close</button></div>${SUM.prs.length?`<p class="prs">${SUM.prs.map(esc).join('<br>')}</p>`:''}<ul>${SUM.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${SUM.coach&&SUM.coach.length?`<div class="coachn"><b>Coach</b><ul>${SUM.coach.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}${SUM.fbid?aiFbBlock(SUM.fbid):''}<button class="lnk" data-act="coach">Coach review</button></div>`;
  h+=banners();
  if(!P.active||!PG[P.active])return h+`<div class="card empty"><h2>No program running</h2><p>Pick a built-in program and enter your numbers. Every set’s weight is worked out for you, and it progresses as you log.</p><a class="btn pri" href="#programs">Choose a program</a></div>`;
  const pg=PG[P.active],d=getDraft();
@@ -610,6 +613,7 @@ function vToday(){let h='';
    return`<div class="set${s.done?' done':''}${s.x?' xset':''}"><span class="n">${s.x?'+':j+1}</span><span class="wu"><input inputmode="decimal" data-in="w" data-e="${i}" data-s="${j}" value="${+s.w>0?n2(s.w):''}" placeholder="${e.acc?'BW':'0'}" aria-label="${esc(e.name)} set ${j+1} weight"><em>${P.unit}</em></span><span class="by">×</span><input inputmode="numeric" data-in="reps" data-e="${i}" data-s="${j}" value="${esc(s.reps)}" aria-label="${esc(e.name)} set ${j+1} reps"><span class="hint">${est||(s.x?(s.done?'Extra set':`Extra · <button class="lnk" data-act="xsdel" data-e="${i}" data-s="${j}" aria-label="Remove extra set">Remove</button>`):s.a?`${s.r}+ reps<br>as many as you can`:`${s.r} reps`)}</span><button class="chk" data-act="tick" data-e="${i}" data-s="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j+1} done">${CHECK}</button></div>`}).join('')}
   ${failChips(e,i)}
   <button class="lnk addset" data-act="xsadd" data-e="${i}">+ Add set</button>
+  <textarea class="excm" data-in="excm" data-e="${i}" rows="1" placeholder="Comment on this exercise (the coach reads these)" aria-label="${esc(e.name)} comment">${esc(e.cm||'')}</textarea>
   </section>`}).join('');
  h+=`<button class="btn addx" data-act="addopen">+ Add an exercise</button>`;
  h+=feelCard(d);
@@ -668,7 +672,7 @@ function vDays(){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs
 function edLay(f){const id=LAYP&&P.progs[LAYP]?LAYP:P.active,pg=PG[id],ps=P.progs[id];if(!pg||!ps||!pg.per)return;const l=clone(getLay(pg,ps));l.off=l.off||[];f(l);P.lay=P.lay||{};P.lay[id]=l;
  const dr=P.draft;if(dr&&dr.prog===id){if(dr.ex.some(e=>e.sets.some(s=>s.done)))toast('Saved. Today’s workout is already started, so this applies from the next session.');else P.draft=null}saveP();render()}
 function vHistory(){if(!L.length)return`<h2 class="vh">History</h2><div class="card empty"><p>No workouts logged yet. Finished sessions show up here.</p></div>`;
- return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log${HL===l.id?' flash':''}" id="log_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.feel?' · felt '+['','easy','solid','hard','too much'][l.feel]:''}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><button class="lnk exn" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}">${esc(e.name)}</button><span class="num">${esc(sumSets(e.sets,l.unit))}</span></li>`).join('')}</ul>${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
+ return`<h2 class="vh">History</h2><p class="mut" style="margin:0">${L.length} workout${L.length>1?'s':''}</p>`+L.map(l=>`<article class="card log${HL===l.id?' flash':''}" id="log_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.feel?' · felt '+['','easy','solid','hard','too much'][l.feel]:''}${l.dur>60000?' · '+Math.round(l.dur/60000)+' min':''}</div></div>${DEL===l.id?`<span class="cf">${canRewind(l)?'Delete and rewind the program?':'Delete?'} <button class="btn sm danger" data-act="delYes" data-id="${l.id}">Delete</button><button class="btn sm" data-act="delNo">Keep</button></span>`:`<span class="cf"><button class="btn sm ghost" data-act="edit" data-id="${l.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${l.id}">Delete</button></span>`}</header>${EDL&&EDL.id===l.id?edHTML(EDL):`<ul>${l.ex.map(e=>`<li><button class="lnk exn" data-act="xhist" data-n="${esc(e.name)}" data-t="${esc(e.tag||'')}">${esc(e.name)}</button><span class="num">${esc(sumSets(e.sets,l.unit))}</span>${e.cm?`<span class="exc">“${esc(e.cm)}”</span>`:''}</li>`).join('')}</ul>${l.fb&&l.fb.t?`<details class="cwd"><summary>Coach feedback</summary><p class="aifb">${esc(l.fb.t)}</p></details>`:''}${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}`}</article>`).join('')}
 
 /* ---------- coach ---------- */
 /* where a missed rep got hard, per lift */
@@ -760,6 +764,8 @@ function vCoachW(seg){if(!L.length)return`<h2 class="vh">Coach</h2>${seg}<div cl
  return`<h2 class="vh">Coach</h2>${seg}<p class="mut" style="margin:0">Feedback on each workout, newest first.</p>`+L.slice(0,CWN).map((l,i)=>{const notes=coachAfter(l),prs=logPRs(l,i),work=l.ex.filter(x=>!x.added).flatMap(x=>x.sets.filter(z=>!z.x)),short=work.filter(z=>!z.done||+z.reps<z.r).length,msgs=(l.msg||[]).filter(m=>!/^Weights for the next session/.test(m));
   return`<article class="card cw" id="cw_${esc(l.id)}"><header><div><b>${esc(l.label)}</b><div class="mut">${esc(l.progName)} · ${date(l.ts)}${l.feel?' · felt '+fl[l.feel]:''}</div></div><span class="cwb ${short?'warn':'good'}">${short?`${short} set${short>1?'s':''} short`:'All reps hit'}</span></header>
   ${prs.length?`<p class="prs">${prs.map(esc).join('<br>')}</p>`:''}${notes.length?`<ul class="cwn">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:`<p class="cwok">${short?'Some sets weren’t finished. Tag where reps got hard next time and the coach can say more.':'Every rep hit. Nothing to change: keep going.'}</p>`}
+  ${l.fb&&l.fb.t?`<div class="coachn"><b>Coach (${esc(l.fb.m||'Claude')})</b><p class="aifb">${esc(l.fb.t)}</p></div>`:aiOn()?(AFB[l.id]==='busy'?'<p class="mut">Coach is reviewing this workout…</p>':`<button class="btn sm" data-act="afb" data-id="${esc(l.id)}">Get coach feedback</button>${AFB[l.id]&&AFB[l.id]!=='busy'?` <span class="mut">${esc(AFB[l.id])}</span>`:''}`):''}
+  ${l.ex.some(x=>x.cm)?`<ul class="cwn">${l.ex.filter(x=>x.cm).map(x=>`<li><b>${esc(x.name)}:</b> “${esc(x.cm)}”</li>`).join('')}</ul>`:''}
   ${msgs.length?`<details class="cwd"><summary>What changes next time</summary><ul>${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></details>`:''}${l.notes?`<p class="note">${esc(l.notes)}</p>`:''}
   <div class="cwa"><button class="lnk" data-act="hopen" data-id="${esc(l.id)}">Open workout</button><button class="lnk" data-act="cwshare" data-id="${esc(l.id)}">Ask Claude about this workout</button></div></article>`}).join('')
  +(L.length>CWN?`<button class="btn" data-act="cwmore">Show older workouts</button>`:'')}
@@ -769,7 +775,7 @@ function vCoachTab(){const seg=`<div class="seg" role="group" aria-label="Coach 
 /* one workout as text for Claude, with the previous time for each lift for context */
 function coachTextOne(l){const fl=['','easy','solid','hard','too much'],i=L.indexOf(l),older=L.slice(i+1);
  let t=`Iron Log workout for coaching feedback. Units: ${P.unit}.\n${date(l.ts)} · ${l.progName} · ${l.label}${l.sub?` (${l.sub})`:''}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
- for(const x of l.ex){t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)} (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`;
+ for(const x of l.ex){t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)} (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`;if(x.cm)t+=`    lifter's comment: ${x.cm}\n`;
   let prev=null;for(const o of older){const y=o.ex.find(z=>z.name===x.name&&(z.tag||'')===(x.tag||'')&&z.sets.some(w=>w.done));if(y){prev={o,y};break}}if(prev)t+=`    previous time (${sdate(prev.o.ts)}): ${sumSets(prev.y.sets,prev.o.unit)}\n`}
  if(l.notes)t+=`  Notes: ${l.notes}\n`;const m=(l.msg||[]).filter(z=>!/^Weights for the next session/.test(z));if(m.length)t+=`What the program changes next time: ${m.join('; ')}.\n`;
  const c=coachAfter(l);if(c.length)t+=`Iron Log’s coach notes: ${c.join(' ')}\n`;
@@ -786,7 +792,7 @@ function coachText(){const now=Date.now(),D=864e5,u=P.unit,pg=PG[P.active],ps=P.
  if(W.length){const last=W[0],old=W.find(w=>now-w.ts>=28*D);t+=`Bodyweight: ${f1(kgU(last.kg))} ${u} on ${sdate(last.ts)}${old?` (${f1(kgU(old.kg))} on ${sdate(old.ts)})`:''}.\n`}
  const ls=L.filter(l=>now-l.ts<=42*D).slice().reverse();t+=`\nSessions in the last 6 weeks (${ls.length}):\n`;
  for(const l of ls){t+=`\n${sdate(l.ts)} · ${l.progName} · ${l.label}${l.feel?` · felt ${fl[l.feel]}`:''}\n`;
-  for(const x of l.ex)t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)}${x.sets.some(z=>!z.x&&z.done&&+z.reps<z.r)||x.sets.some(z=>!z.done)?` (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})`:''}${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`;
+  for(const x of l.ex)t+=`  ${x.name}${x.tag?` [${x.tag}]`:''}: ${sumSets(x.sets,l.unit)}${x.sets.some(z=>!z.x&&z.done&&+z.reps<z.r)||x.sets.some(z=>!z.done)?` (target ${x.sets.filter(z=>!z.x).map(z=>z.r+(z.a?'+':'')).join('/')})`:''}${x.fail?` · got hard: ${failLabel(x.lift,x.fail)}`:''}\n`+(x.cm?`    comment: ${x.cm}\n`:'');
   if(l.notes)t+=`  Notes: ${l.notes}\n`}
  if(r.items.length)t+=`\nIron Log’s automatic coach notes:\n${r.items.map(i=>`- ${i.title}: ${i.body}`).join('\n')}\n`;
  return t+`\nPlease review this like an experienced strength coach: what’s going well, what’s holding me back, and what I should change over the next 4 weeks (weights, sets and reps, accessories, recovery). Ask me anything you need to know first.`}
@@ -929,11 +935,11 @@ async function doFinish(){PV=0;const d=P.draft,pg=PG[P.active];if(!d||!pg)return
  if(low.length&&pg.id!=='531bbb'&&pg.id!=='smolovjr')msg.push(`${low.join(', ')}: lighter than prescribed, so it doesn’t count toward progression`);
  {const sh=[...new Set(d.ex.filter(e=>e.short&&!low.includes(e.name)).map(e=>e.name))];if(sh.length)msg.push(`${sh.join(', ')}: cut short today, so it doesn’t count toward progression`)}
  const log={ts:Date.now(),prev:before,feel:d.feel||0,msg:msg.slice(0,10),prog:P.active,progName:pg.name,label:d.label,sub:d.sub,notes:d.notes||'',...(P.chat&&P.chat.prog===P.active&&P.chat.idx===d.idx&&P.chat.msgs.some(m=>m.role==='user')?{chat:P.chat.msgs.filter(m=>m.role!=='error').map(m=>({r:m.role==='user'?'u':'c',t:String(m.text||'').slice(0,600)})).slice(-30)}:{}),dur:d.started?Date.now()-d.started:0,unit:P.unit,
-  ex:d.ex.map(e=>({name:e.name,lift:e.added?e.name:e.sw?e.sw:(e.lift||null),tag:e.tag||'',...(e.fail?{fail:e.fail}:{}),...(e.added?{added:1}:{}),sets:e.sets.map(s=>({w:+s.w||0,reps:+s.reps||0,r:s.r,a:s.a,done:s.done,...(s.x?{x:1}:{})})),wu:(e.wu||[]).filter(w=>w.done).length}))};
+  ex:d.ex.map(e=>({name:e.name,lift:e.added?e.name:e.sw?e.sw:(e.lift||null),tag:e.tag||'',...(e.fail?{fail:e.fail}:{}),...(e.added?{added:1}:{}),...(e.cm&&e.cm.trim()?{cm:e.cm.trim().slice(0,500)}:{}),sets:e.sets.map(s=>({w:+s.w||0,reps:+s.reps||0,r:s.r,a:s.a,done:s.done,...(s.x?{x:1}:{})})),wu:(e.wu||[]).filter(w=>w.done).length}))};
  const prs=[];for(const lift of new Set(log.ex.map(e=>e.lift).filter(k=>BARL.has(k)))){const now=bestE1(log,lift),prev=Math.max(0,...L.map(l=>bestE1(l,lift)));if(Math.round(now)>Math.round(prev)&&prev>0)prs.push(`New est. 1RM PR: ${LN[lift]} ${Math.round(now)} ${P.unit} (was ${Math.round(prev)})`)}
  for(const e of d.ex)if((e.acc||e.sw)&&e.sets[0])P.mem[e.name]=+e.sets[0].w||0;
  if(!msg.length)msg.push('Weights for the next session are ready.');
- P.progs[P.active]=ps;P.draft=null;FIN=false;SUM={msg,prs,coach:coachAfter(d)};stopRest();saveP();await addLog(log);render();scrollTo(0,0)}
+ P.progs[P.active]=ps;P.draft=null;FIN=false;SUM={msg,prs,coach:coachAfter(d)};stopRest();saveP();await addLog(log);if(aiOn()&&aiCfg().review!==false){SUM.fbid='w'+log.ts;aiReview('w'+log.ts,log.chat)}render();scrollTo(0,0)}
 
 const ACT={
  wtick(b){const d=P.draft;if(!d)return;const w=d.ex[+b.dataset.e].wu[+b.dataset.s];if(!w)return;w.done=!w.done;if(!d.started)d.started=Date.now();const c=wuCfg();if(w.done&&c.rest>0)startRest(c.rest);saveP();render()},
@@ -1040,7 +1046,8 @@ if(window.visualViewport){let vmax=visualViewport.height,vlast=vmax;visualViewpo
 let SX=null;
 document.addEventListener('touchstart',ev=>{SX=null;if(curView()!=='today'||ev.touches.length!==1)return;if(ev.target.closest('input,textarea,select,[role=dialog],.chips,.pcw'))return;const t=ev.touches[0];SX={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
 document.addEventListener('touchend',ev=>{if(!SX)return;const t=ev.changedTouches[0],dx=t.clientX-SX.x,dy=t.clientY-SX.y,dt=Date.now()-SX.t;SX=null;if(dt<800&&Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&!document.querySelector('[role=dialog]:not([hidden])'))upGo(dx<0?1:-1)},{passive:true});
-document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)return;if(k==='su'){suPrev();return}const d=P.draft;
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.in==='excm'){const d=P.draft,x=d&&d.ex[+t.dataset.e];if(x){x.cm=t.value.slice(0,500);saveP()}}});
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(k==='excm')return;if(!k)return;if(k==='su'){suPrev();return}const d=P.draft;
  if((k==='w'||k==='reps')&&d){const s=d.ex[+t.dataset.e].sets[+t.dataset.s];if(k==='w'){const old=+s.w,nw=parseFloat(t.value)||0,ss=d.ex[+t.dataset.e].sets;s.w=nw;for(let j=+t.dataset.s+1;j<ss.length;j++){const x=ss[j];if(!x.done&&+x.w===old){x.w=nw;const el=document.querySelector(`input[data-in=w][data-e="${t.dataset.e}"][data-s="${j}"]`);if(el)el.value=nw>0?n2(nw):''}}const ee=d.ex[+t.dataset.e],pe=document.getElementById('pl'+t.dataset.e);if(pe){const tp=Math.max(...ee.sets.map(x=>+x.w||0));pe.innerHTML=isBar(ee)&&tp>0?plateHTML(tp):''}if(+t.dataset.s===0&&!(ee.wu||[]).some(w=>w.done)){refreshWU(d);d.ex.forEach((x,q)=>{const c=document.getElementById('wu'+q);if(c)c.innerHTML=wuRows(x,q)})}}else s.reps=t.value.replace(/[^0-9]/g,'');saveP()}
  else if(k==='ed'&&EDL){const x=EDL.ex[+t.dataset.e].sets[+t.dataset.s];if(t.dataset.f==='w')x.w=Math.max(0,parseFloat(t.value)||0);else{const n=parseInt(t.value.replace(/[^0-9]/g,''),10)||0;x.reps=n;x.done=n>0}}
  else if(k==='edn'&&EDL){EDL.notes=t.value}
@@ -1059,7 +1066,7 @@ document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.in;if(!k)re
 
 /* ---------- live coach (Claude via the Anthropic API, using the lifter's own key) ---------- */
 const AIM={sonnet:{id:'claude-sonnet-5-5',name:'Sonnet',note:'smarter coaching',pin:3,pout:15},haiku:{id:'claude-haiku-5-5',name:'Haiku',note:'cheaper, a bit less sharp',pin:1,pout:5}};
-function aiCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ironlog.ai')||'{}')||{}}catch(_){}return{key:typeof c.key==='string'?c.key:'',model:AIM[c.model]?c.model:'sonnet',tone:c.tone==='straight'?'straight':'hard',goal:typeof c.goal==='string'?c.goal:'',use:c.use&&typeof c.use==='object'?c.use:{}}}
+function aiCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ironlog.ai')||'{}')||{}}catch(_){}return{key:typeof c.key==='string'?c.key:'',model:AIM[c.model]?c.model:'sonnet',tone:c.tone==='straight'?'straight':'hard',goal:typeof c.goal==='string'?c.goal:'',review:c.review!==false,use:c.use&&typeof c.use==='object'?c.use:{}}}
 function aiSave(c){try{localStorage.setItem('ironlog.ai',JSON.stringify(c))}catch(_){}}
 const aiOn=()=>!!aiCfg().key;
 let AQ={busy:false,err:'',open:false};
@@ -1128,6 +1135,7 @@ function aiToday(){const pg=PG[P.active],ps=P.progs[P.active],d=getDraft(),u=P.u
  d.ex.forEach((e,i)=>{const c=xcOf(e.name);t+=`\n${i}: ${e.name}${e.tag?` [${e.tag}]`:''}${e.sw?` (swapped in for ${e.orig&&e.orig.name||'original'})`:''}${xAdj(e)?' (accessory)':' (main lift)'}${e.short?' (cut short today)':''}`;
   if(e.note&&!e.sw)t+=` cue: ${e.note}`;if(c&&c.rest>0)t+=` rest ${c.rest}s`;
   const wu=e.wu||[];if(wu.length)t+=`\n   warm-ups ${wu.filter(w=>w.done).length}/${wu.length} done`;
+  if(e.cm)t+=`\n   lifter's comment: ${e.cm}`;
   e.sets.forEach((s,j)=>{t+=`\n   set ${j+1}${s.x?' (extra)':''}: ${+s.w?n2(+s.w):'bodyweight'}×${s.r}${s.a?'+':''}${+s.p&&+s.w!==+s.p?` (planned ${n2(+s.p)})`:''} ${s.done?`DONE, ${s.reps} reps`:'not done'}`})});
  if(d.notes)t+=`\nWorkout notes: ${d.notes}`;return t}
 
@@ -1213,10 +1221,27 @@ function aiCard(){const c=aiCfg();return`<div class="card" id="aicard"><b>Live c
  <p class="hint" style="margin:6px 0 0">Get one at console.anthropic.com under API keys. ${c.key?'Saved on this phone only.':''}</p>
  <label class="fld"><span>Model</span><select data-in="aimodel">${Object.entries(AIM).map(([k,m])=>`<option value="${k}"${c.model===k?' selected':''}>${m.name}: ${m.note}</option>`).join('')}</select></label>
  <label class="fld"><span>Coaching tone</span><select data-in="aitone"><option value="hard"${c.tone==='hard'?' selected':''}>Hard-ass: blunt, no excuses</option><option value="straight"${c.tone==='straight'?' selected':''}>Straight: direct, no fluff</option></select></label>
+ <label class="tgl"><input type="checkbox" data-in="aireview"${c.review!==false?' checked':''}><span>Review each workout when I press Finish (about 2–4¢ each)</span></label>
  <label class="fld"><span>Your goal and notes for the coach</span><textarea data-in="aigoal" rows="5" placeholder="Your goal, the date, your plan, injuries, preferences (e.g. sets of 3 or less)">${esc(c.goal)}</textarea></label>
  <p class="mut" id="aiuse" style="margin:6px 0 0">${esc(aiUseLine())}</p>
  <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="aitest"${c.key?'':' disabled'}>Test connection</button>${c.key?'<button class="btn sm ghost" data-act="aiforget">Remove key</button>':''}</div><p class="mut" id="aitestr" style="margin:6px 0 0"></p></div>`}
+let AFB={};
+const AI_REVIEW=`POST-WORKOUT REVIEW: The lifter just pressed Finish. Review this workout as their coach. Cover what went well, what held them back, a direct response to each of their exercise comments, and one or two concrete things for next session. Under about 150 words. Plain text: short lines or short paragraphs, no headings, no markdown. Do not ask questions; this is a one-way review. Safety rules still apply if they mention pain.`;
+async function aiReview(id,chat){const l=L.find(x=>x.id===id);if(!l||AFB[id]==='busy')return;AFB[id]='busy';if(curView()==='today'||curView()==='coach')render();
+ const c=aiCfg(),m=AIM[c.model];let u=coachTextOne(l).replace(/\n\nPlease give me feedback[\s\S]*$/,'');
+ if(chat&&chat.length)u+=`\nDuring the workout they messaged the coach:\n${chat.slice(-10).map(x=>`${x.r==='u'?'Lifter':'Coach'}: ${x.t}`).join('\n')}`;
+ const body={model:m.id,max_tokens:4000,output_config:{effort:'low'},system:[{type:'text',text:AI_PLAYBOOK+'\n\n'+AI_TONE[c.tone]},{type:'text',text:`LIFTER'S GOAL AND NOTES (their words):\n${c.goal.trim()||'(none given)'}\n\n${coachText()}`,cache_control:{type:'ephemeral'}},{type:'text',text:AI_REVIEW}],messages:[{role:'user',content:u}]};
+ try{let j=await aiCall(body),t=((j&&j.content)||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+  if(!t){j=await aiCall({...body,max_tokens:12000});t=((j&&j.content)||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim()}
+  if(!t)throw new Error('The coach didn’t send a review. Try again.');
+  l.fb={t:t.slice(0,3000),ts:Date.now(),m:m.name};delete AFB[id];saveLocal();if(logCol){try{const{id:_,...rest}=l;await logCol.doc(id).set(rest)}catch(_){}}}
+ catch(e){AFB[id]=e.message||'Couldn’t get feedback.'}
+ if(curView()==='today'||curView()==='coach'||curView()==='history')render()}
+function aiFbBlock(id){const l=L.find(x=>x.id===id);if(l&&l.fb&&l.fb.t)return`<div class="coachn"><b>Coach (${esc(l.fb.m||'Claude')})</b><p class="aifb">${esc(l.fb.t)}</p></div>`;
+ if(AFB[id]==='busy')return'<div class="coachn"><b>Coach</b><p class="mut">Reviewing your workout…</p></div>';
+ if(AFB[id])return`<div class="coachn"><b>Coach</b><p class="mut">${esc(AFB[id])}</p><button class="btn sm" data-act="afb" data-id="${esc(id)}">Try again</button></div>`;return''}
 Object.assign(ACT,{
+ afb(b){const id=b.dataset.id,l=L.find(x=>x.id===id);delete AFB[id];aiReview(id,l&&l.chat)},
  aopen(){if(!aiOn()){location.hash='#prefs';setTimeout(()=>{const c=$('#aicard');if(c)c.scrollIntoView({block:'start'})},80);return}$('#asheet').hidden=false;aiDraw(true)},
  aclose(){$('#asheet').hidden=true;if(curView()==='today')render()},
  asend(){const t=$('#atext');if(t&&t.value.trim()){const v=t.value;t.value='';aiSend(v)}},
@@ -1226,7 +1251,7 @@ Object.assign(ACT,{
  adismiss(b){const c=aiChat(),m=c&&c.msgs[+b.dataset.m],a=m&&m.acts&&m.acts[+b.dataset.a];if(a&&a.state==='pending'){a.state='dismissed';saveP();aiDraw()}},
  async aitest(){const r=$('#aitestr');if(r)r.textContent='Testing…';try{const c=aiCfg();await aiCall({model:AIM[c.model].id,max_tokens:1000,output_config:{effort:'low'},messages:[{role:'user',content:'Reply with OK.'}]});if(r)r.textContent=`Connected to ${AIM[aiCfg().model].name}. You’re good to go.`}catch(e){if(r)r.textContent=e.message}const u=$('#aiuse');if(u)u.textContent=aiUseLine()},
  aiforget(){const c=aiCfg();c.key='';aiSave(c);render();toast('API key removed from this phone')}});
-document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.in;if(!k||!/^ai(key|model|tone|goal)$/.test(k))return;const c=aiCfg();
+document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.in;if(!k||!/^ai(key|model|tone|goal|review)$/.test(k))return;const c=aiCfg();if(k==='aireview'){c.review=t.checked;aiSave(c);return}
  if(k==='aikey')c.key=t.value.trim();else if(k==='aimodel')c.model=AIM[t.value]?t.value:'sonnet';else if(k==='aitone')c.tone=t.value==='straight'?'straight':'hard';else c.goal=t.value.slice(0,4000);aiSave(c);aiBtn();
  if(k==='aikey'){const b=$('[data-act=aitest]');if(b)b.disabled=!c.key}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&ev.target&&ev.target.id==='atext'){ev.preventDefault();ACT.asend()}});
