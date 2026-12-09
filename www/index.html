@@ -1138,7 +1138,7 @@ function aiHist(c){const out=[];for(const m of c.msgs.slice(-16)){if(m.role==='e
 
 function aiRequest(msgs,maxTok){const c=aiCfg(),m=AIM[c.model];
  const sys=[{type:'text',text:AI_PLAYBOOK+'\n\n'+AI_TONE[c.tone]},{type:'text',text:`LIFTER'S GOAL AND NOTES (their words):\n${c.goal.trim()||'(none given)'}\n\n${coachText()}`,cache_control:{type:'ephemeral'}},{type:'text',text:aiToday()}];
- return{model:m.id,max_tokens:maxTok||600,system:sys,tools:AI_TOOLS,messages:msgs}}
+ return{model:m.id,max_tokens:maxTok||4000,output_config:{effort:'low'},system:sys,tools:AI_TOOLS,messages:msgs}}
 async function aiCall(body){const c=aiCfg(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),45000);let r;
  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}
  catch(e){clearTimeout(to);throw new Error(e&&e.name==='AbortError'?'The coach took too long to answer. Try again.':'Couldn’t reach Claude. Check your internet connection.')}
@@ -1191,8 +1191,8 @@ function aiApply(a){const d=P.draft,pg=PG[P.active],ps=P.progs[P.active],inp=a.i
 async function aiSend(text){const c=aiChat();text=String(text||'').trim().slice(0,1500);if(!c||!text||AQ.busy)return;
  c.msgs.push({role:'user',text,ts:Date.now()});AQ.busy=true;AQ.err='';saveP();aiDraw(true);
  try{const body=aiRequest(aiHist(c)),grab=j=>{const bl=(j&&j.content)||[];return{txt:bl.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim(),tu:bl.filter(b=>b.type==='tool_use'),stop:j&&j.stop_reason}};
-  let g=grab(await aiCall(body));if(!g.txt&&!g.tu.length)g=grab(await aiCall(body));
-  if(!g.txt&&!g.tu.length)c.msgs.push({role:'error',text:`The coach sent back an empty reply twice${g.stop?` (${g.stop})`:''}. Try asking again in different words.`,ts:Date.now()});
+  let g=grab(await aiCall(body));if(!g.txt&&!g.tu.length)g=grab(await aiCall(g.stop==='max_tokens'?{...body,max_tokens:12000}:body));
+  if(!g.txt&&!g.tu.length)c.msgs.push({role:'error',text:g.stop==='max_tokens'?'The coach ran out of room before answering, even on a retry. Try a shorter question.':`The coach sent back an empty reply twice${g.stop?` (${g.stop})`:''}. Try asking again in different words.`,ts:Date.now()});
   else{const acts=g.tu.slice(0,3).map(aiAct);c.msgs.push({role:'assistant',text:g.txt||'Here’s what I’d change:',acts,ts:Date.now()})}}
  catch(e){c.msgs.push({role:'error',text:e.message||'Something went wrong.',ts:Date.now()})}
  AQ.busy=false;saveP();aiDraw(true);if(curView()==='today')render()}
@@ -1224,7 +1224,7 @@ Object.assign(ACT,{
  aapply(b){const c=aiChat(),m=c&&c.msgs[+b.dataset.m],a=m&&m.acts&&m.acts[+b.dataset.a];if(!a||a.state!=='pending')return;const chk=aiAct({id:a.id,name:a.name,input:a.input});
   if(chk.state==='invalid'){a.state='invalid';a.why=chk.why;saveP();aiDraw();return}try{aiApply(chk);a.state='applied';toast('Applied: '+chk.label)}catch(e){a.state='invalid';a.why='Something changed since; try asking again'}saveP();aiDraw();render()},
  adismiss(b){const c=aiChat(),m=c&&c.msgs[+b.dataset.m],a=m&&m.acts&&m.acts[+b.dataset.a];if(a&&a.state==='pending'){a.state='dismissed';saveP();aiDraw()}},
- async aitest(){const r=$('#aitestr');if(r)r.textContent='Testing…';try{const c=aiCfg();await aiCall({model:AIM[c.model].id,max_tokens:5,messages:[{role:'user',content:'Reply with OK.'}]});if(r)r.textContent=`Connected to ${AIM[aiCfg().model].name}. You’re good to go.`}catch(e){if(r)r.textContent=e.message}const u=$('#aiuse');if(u)u.textContent=aiUseLine()},
+ async aitest(){const r=$('#aitestr');if(r)r.textContent='Testing…';try{const c=aiCfg();await aiCall({model:AIM[c.model].id,max_tokens:1000,output_config:{effort:'low'},messages:[{role:'user',content:'Reply with OK.'}]});if(r)r.textContent=`Connected to ${AIM[aiCfg().model].name}. You’re good to go.`}catch(e){if(r)r.textContent=e.message}const u=$('#aiuse');if(u)u.textContent=aiUseLine()},
  aiforget(){const c=aiCfg();c.key='';aiSave(c);render();toast('API key removed from this phone')}});
 document.addEventListener('input',ev=>{const t=ev.target,k=t.dataset&&t.dataset.in;if(!k||!/^ai(key|model|tone|goal)$/.test(k))return;const c=aiCfg();
  if(k==='aikey')c.key=t.value.trim();else if(k==='aimodel')c.model=AIM[t.value]?t.value:'sonnet';else if(k==='aitone')c.tone=t.value==='straight'?'straight':'hard';else c.goal=t.value.slice(0,4000);aiSave(c);aiBtn();
