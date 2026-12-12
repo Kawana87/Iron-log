@@ -436,6 +436,22 @@ const PROGS=[
   const pr=(n===2&&(e.key==='h_squat'||e.key==='h_bench'))||(n===1&&e.key==='deadlift');if(!pr||!(l in ps.w))continue;
   const h=prHit(e);if(h.ok){ps.f[l]=0;const tgt=ps.w[l]+i,up=h.best>tgt;ps.w[l]=up?h.best:tgt;const why=up?` (you lifted ${fw(h.best)}, more than the ${fw(tgt)} planned)`:'';msg.push(l==='deadlift'?`Deadlift → ${fw(ps.w.deadlift)}${why}, next week adds ${fw(i)}`:`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}${why}`)}
   else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
+{id:'split4',per:4,days:['Squat day','Bench day','Deadlift day','Upper volume day'],name:'Weekly Split',by:'Built for Iron Log',freq:'4 days in a row',len:'Ongoing',lvl:'Intermediate',
+ about:'One main lift a day, built to run four days straight (for example Monday to Thursday). Each main lift gets a heavy triple that goes up every week you hit it, then heavy back-off triples at about 80% of your max. Heavy work is what holds on to strength and muscle during a cut. Day 4 is upper-body volume. Squats once a week keep knee stress low during a cut. No overhead press or Olympic lifts.',
+ setup:['squat','bench','deadlift'].map(k=>({k,label:LN[k]+': estimated 1RM'})),
+ init:v=>({idx:0,w:{squat:rnd(v.squat*.88),bench:rnd(v.bench*.88),deadlift:rnd(v.deadlift*.88)},f:{}}),
+ fields:()=>[{k:'squat',label:'Squat heavy triple (3RM)'},{k:'bench',label:'Bench heavy triple (3RM)'},{k:'deadlift',label:'Deadlift heavy triple (3RM)'}],
+ session(ps){const n=ps.idx%4,wk=Math.floor(ps.idx/4),w=ps.w,i=incUp(),A=(nm,s,r,sl,x={})=>ex('acc:'+nm,nm,mk(s,r,P.mem[nm]||0,x.am),{acc:1,tag:'Assistance',slot:sl,note:x.note});
+  const PRN='PR attempt: all-out. A slow rep is fine as long as form holds. Brace hard before every rep.',BON='Fast and crisp. Same speed every rep.';let exs,label;
+  if(n===0){label='Squat day';exs=[ex('h_squat',LN.squat,mk(1,3,w.squat+i),{lift:'squat',tag:'PR',slot:'squat',note:PRN+' If the knee above the kneecap complains, stop after this set.'}),ex('b_squat',LN.squat,mk(3,3,rnd(w.squat*.875)),{lift:'squat',tag:'Back-off',slot:'backoff',note:BON+' Skip these if your knee is sore today.'}),A('Leg curl',3,10,'curl'),A('Back extension',3,10,'backext')]}
+  else if(n===1){label='Bench day';exs=[ex('h_bench',LN.bench,mk(1,3,w.bench+i),{lift:'bench',tag:'PR',slot:'press',note:PRN+' Keep your shoulder blades pinned.'}),ex('b_bench',LN.bench,mk(3,3,rnd(w.bench*.875)),{lift:'bench',tag:'Back-off',slot:'backoff',note:BON}),A('Barbell row',3,8,'row'),A('Triceps pushdown',3,12,'tri')]}
+  else if(n===2){label='Deadlift day';exs=[ex('h_deadlift',LN.deadlift,mk(1,3,w.deadlift+i),{lift:'deadlift',tag:'PR',slot:'deadlift',note:PRN+' Reset each rep and keep your back flat.'}),ex('b_deadlift',LN.deadlift,mk(2,3,rnd(w.deadlift*.875)),{lift:'deadlift',tag:'Back-off',slot:'backoff',note:BON}),A('Lat pulldown',3,10,'pull'),A('Hanging leg raise',3,10,'core')]}
+  else{label='Upper volume day';exs=[ex('v_incline','Incline bench press',mk(4,8,rnd(w.bench*.6)),{lift:'bench',slot:'press',free:1,note:'Controlled down, push up hard. Last reps hard but clean.'}),A('Dumbbell row',3,10,'row'),A('Face pull',3,15,'face'),A('Dumbbell curl',3,12,'curl'),A('Overhead triceps extension',3,12,'tri')]}
+  return{label,sub:`Week ${wk+1}`,ex:exs}},
+ advance(ps,d,msg){const n0=ps.idx%4;ps.f=ps.f||{};const i=incUp(),PRK={0:'h_squat',1:'h_bench',2:'h_deadlift'};for(const e of d.ex){const n=e.od??n0,l=e.lift;
+  if(PRK[n]!==e.key||!(l in ps.w))continue;const h=prHit(e);
+  if(h.ok){ps.f[l]=0;const tgt=ps.w[l]+i,up=h.best>tgt;ps.w[l]=up?h.best:tgt;msg.push(`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}`+(up?` (you lifted ${fw(h.best)}, more than the ${fw(tgt)} planned)`:''))}
+  else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
 {id:'smolovjr',name:'Smolov Jr',by:'Sergey Smolov (adapted)',freq:'4 days/wk',len:'3 weeks',lvl:'Advanced peaking',
  about:'A short, hard specialization block for one lift: four days a week at 70–85% with weight added each week. Retest your max after week 3, and keep everything else light.',
  setup:[{k:'lift',label:'Lift to specialize',sel:['squat','bench']},{k:'max',label:'Current 1RM'}],
@@ -755,6 +771,7 @@ function liftSessions(lift,days){const t0=Date.now()-days*864e5,out=[];for(let q
   const work=b.sets.filter(z=>!z.x);let e=0;for(const z of work)if(z.done&&+z.reps>0&&+z.reps<=12&&+z.w>0)e=Math.max(e,e1(cv(+z.w,l.unit),+z.reps));
   out.push({ts:l.ts,e1:e,missed:work.some(z=>!z.done||+z.reps<z.r),fail:b.fail||'',sum:sumSets(b.sets,l.unit),feel:l.feel||0})}return out}
 function stallAdvice(pid,name){return({ss:`Starting Strength’s session-to-session progression has run its course for ${name.toLowerCase()}. That’s normal after a few months. The usual next step is an intermediate program that progresses weekly: Texas Method if you like sets of 5, or GZCLP if you’d rather have heavy triples with more volume. Your numbers carry over.`,
+ split4:`When a weekly triple keeps stalling, especially during a cut, hold that lift at the same weight for a couple of weeks and make the back-off sets crisp, or switch the triple to a heavy double. Strength usually comes back once calories go up.`,
  sqp:`When the Friday triple keeps stalling, weekly PRs have run their course. Drop the back-off sets for a week, then try heavy doubles instead of triples on Friday (same progression), or run a peaking block like Smolov Jr and retest your max.`,
  texas:`When Texas Method stalls again and again, a new 5-rep PR every week has become too much to recover from. Either move to 5/3/1, which progresses monthly, or keep Texas Method but alternate your Friday 5RM with a heavy triple or double the following week.`,
  gzclp:`When a lift keeps cycling through all three T1 stages, it needs slower progression. 5/3/1 Boring But Big is the usual next step: monthly increases from a training max.`,
@@ -764,7 +781,7 @@ function bwRate(){const t0=Date.now()-28*864e5,pts=W.filter(w=>w.ts>=t0);if(pts.
  const perWkKg=num/den*7*864e5;return{kgwk:perWkKg,pct:perWkKg/my*100}}
 function coachReview(){const now=Date.now(),D=864e5,items=[],pg=PG[P.active],u=P.unit;
  if(L.length<3)return{head:'Log a few workouts and the coach will start spotting patterns.',items:[]};
- const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,sqp:3,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
+ const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,sqp:3,split4:4,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
  let anyStall=false,missN=0;
  if(now-first>=14*D&&d14<per*2*.7)items.push({pri:1,kind:'warn',title:'Consistency is the first fix',body:`You trained ${d14} time${d14===1?'':'s'} in the last 2 weeks, against about ${per*2} planned. Progression relies on regular sessions; missing them is the most common reason lifts stall. Pick training days you can keep, even if a session has to be short.`});
  for(const lift of ['squat','bench','deadlift','ohp']){const S=liftSessions(lift,56);if(S.length<2)continue;const name=LN[lift];missN+=S.filter(x=>x.missed&&now-x.ts<=14*D).length;
