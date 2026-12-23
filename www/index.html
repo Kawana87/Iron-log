@@ -368,10 +368,10 @@ const KG=2.20462,cv=(w,u)=>!u||u===P.unit?+w:u==='kg'?w*KG:w/KG;
 const KBP=[4,3,2,1,0.5],KBC={4:'#c81f29',3:'#1f5fbf',2:'#e3bb17',1:'#1d8a4a',0.5:'#9aa0a6'};
 function kbCfg(){const c=P.kb||{};return{shell:+c.shell>0?+c.shell:12,max:+c.max>0?+c.max:32,inv:c.inv||{4:2,3:2,2:3,1:1,0.5:1}}}
 /* fewest plates that make the weight with the plates you own; null if it can't be made */
-function kbSolve(w){const c=kbCfg(),need=Math.round((+w-c.shell)*2);if(!(+w>0)||need<0)return null;const best=new Array(need+1).fill(null);best[0]=[];
+function kbSolve(w){const c=kbCfg(),need=Math.round((+w-c.shell)*2);if(!(+w>0)||need<0||+w>c.max+1e-9)return null;const best=new Array(need+1).fill(null);best[0]=[];
  for(const p of KBP){const u=Math.round(p*2),n=Math.max(0,+c.inv[p]||0);for(let t=0;t<n;t++)for(let x=need;x>=u;x--)if(best[x-u]&&(!best[x]||best[x-u].length+1<best[x].length))best[x]=[...best[x-u],p]}
  return best[need]?best[need].slice().sort((a,b)=>b-a):null}
-function kbNear(w){const c=kbCfg();let lo=null,hi=null;for(let x=n2(+w-0.5);x>=c.shell;x=n2(x-0.5))if(kbSolve(x)){lo=x;break}for(let x=n2(+w+0.5);x<=c.shell+21.5*4;x=n2(x+0.5))if(kbSolve(x)){hi=x;break}return{lo,hi}}
+function kbNear(w){const c=kbCfg();let lo=null,hi=null;for(let x=n2(+w-0.5);x>=c.shell;x=n2(x-0.5))if(kbSolve(x)){lo=x;break}for(let x=n2(+w+0.5);x<=c.max;x=n2(x+0.5))if(kbSolve(x)){hi=x;break}return{lo,hi}}
 const kbTxt=pl=>pl.length?pl.map(n2).join(' + ')+' kg':'nothing';
 function kbSVG(pl,big){const W=big?190:64,H=big?200:68,k=W/100,cx=W/2,cy=H*0.64,r=34*k,ph=Math.max(2.4,Math.min(6,40/Math.max(1,pl.length)))*k;
  let h=`<svg class="${big?'big':'kbs'}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${pl.length?'Plates: '+kbTxt(pl):'Empty shell'}"><path d="M${cx-20*k} ${cy-r*0.72}V${cy-r-14*k}a${12*k} ${12*k} 0 0 1 ${12*k}-${12*k}h${16*k}a${12*k} ${12*k} 0 0 1 ${12*k} ${12*k}V${cy-r*0.72}" fill="none" style="stroke:var(--mut)" stroke-width="${5*k}"/><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--field);stroke:var(--mut)" stroke-width="${2*k}"/>`;
@@ -633,15 +633,16 @@ function pcOut(){const u=P.unit,w=+P.pcw,r=solve(w);if(!r)return`<p class="mut">
  return h}
 function kbOut(){const c=kbCfg(),w=+P.kbw,pl=kbSolve(w);if(!(w>0))return`<p class="mut">Enter the bell weight you want.</p>`;
  if(w<c.shell)return kbSVG([],1)+`<p class="pcr">That’s lighter than the ${n2(c.shell)} kg shell</p>`;
- if(pl)return kbSVG(pl,1)+`<p class="pcr">${pl.length?'Load '+kbTxt(pl):'Empty shell'}</p><p class="mut" style="margin:2px 0 0">${n2(w)} kg total: ${n2(c.shell)} kg shell${pl.length?' + '+n2(pl.reduce((a,b)=>a+b,0))+' kg of plates':''}${w>c.max?` · above the ${n2(c.max)} kg max you set`:''}</p>`;
+ if(pl)return kbSVG(pl,1)+`<p class="pcr">${pl.length?'Load '+kbTxt(pl):'Empty shell'}</p><p class="mut" style="margin:2px 0 0">${n2(w)} kg total: ${n2(c.shell)} kg shell${pl.length?' + '+n2(pl.reduce((a,b)=>a+b,0))+' kg of plates':''}</p>`;
+ if(w>c.max)return kbSVG([],1)+`<p class="err" style="margin:10px 0 6px">Won’t fit. The shell holds ${n2(c.max-c.shell)} kg of plates at most, so ${n2(c.max)} kg is as heavy as it goes.</p><button class="btn sm" data-act="kbset" data-w="${n2(c.max)}">Load ${n2(c.max)} instead</button>`;
  const nr=kbNear(w);return kbSVG([],1)+`<p class="err" style="margin:10px 0 6px">You can’t make exactly ${n2(w)} kg with your plates.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${nr.lo!=null?`<button class="btn sm" data-act="kbset" data-w="${n2(nr.lo)}">Load ${n2(nr.lo)} instead</button>`:''}${nr.hi!=null?`<button class="btn sm" data-act="kbset" data-w="${n2(nr.hi)}">Load ${n2(nr.hi)} instead</button>`:''}</div>`}
 function vKb(){const c=kbCfg();if(!(+P.kbw>0))P.kbw=24;
  return`<h2 class="vh">Kettlebell loader</h2>${P.active&&P.draft?`<a class="btn sm ghost" href="#today" style="justify-self:start;padding:0">← Back to today’s workout</a>`:''}
  <div class="card pc"><label class="lab" for="kbw">Bell weight</label><div class="pcw"><button class="btn" data-act="kbstep" data-d="-1" aria-label="Half a kilo less">−</button><span class="wu"><input id="kbw" inputmode="decimal" data-in="kbw" value="${n2(P.kbw)}"><em>kg</em></span><button class="btn" data-act="kbstep" data-d="1" aria-label="Half a kilo more">+</button></div>
  <div id="kbout" aria-live="polite">${kbOut()}</div></div>
- <div class="card inv"><b>Your kettlebell</b><p class="mut" style="margin:2px 0 8px">Set up for the Bells of Steel 12–32 kg adjustable (base plates plus the expansion pack). Change anything that doesn’t match yours.</p>
+ <div class="card inv"><b>Your kettlebell</b><p class="mut" style="margin:2px 0 8px">Set up for the Bells of Steel 12–32 kg adjustable (base plates plus the expansion pack). All the plates don’t fit at once: the shell holds 20 kg of plates, so 32 kg is the top. Change anything that doesn’t match yours.</p>
  <label class="fld"><span>Empty shell weight</span><span class="wu"><input inputmode="decimal" data-in="kbcfg" data-k="shell" value="${n2(c.shell)}"><em>kg</em></span></label>
- <label class="fld"><span>Heaviest the bell goes</span><span class="wu"><input inputmode="decimal" data-in="kbcfg" data-k="max" value="${n2(c.max)}"><em>kg</em></span></label>
+ <label class="fld"><span>Heaviest the bell goes (the shell is full)</span><span class="wu"><input inputmode="decimal" data-in="kbcfg" data-k="max" value="${n2(c.max)}"><em>kg</em></span></label>
  ${KBP.map(p=>`<div class="r"><span class="dot" style="background:${KBC[p]}"></span><span style="flex:1">${n2(p)} kg plate</span><button class="btn sm" data-act="kbinv" data-p="${p}" data-d="-1" aria-label="One fewer ${n2(p)} kg plate">−</button><span class="c">${+c.inv[p]||0}</span><button class="btn sm" data-act="kbinv" data-p="${p}" data-d="1" aria-label="One more ${n2(p)} kg plate">+</button></div>`).join('')}
  <button class="btn sm ghost" data-act="kbreset" style="margin-top:8px">Reset to the 12–32 kg kit</button></div>`}
 function vPlates(){const u=P.unit;if(!(+P.pcw>0))P.pcw=n2((+P.bar||0)+2*(u==='lb'?45:20));const iv=(P.inv&&P.inv[u])||{};
@@ -1132,7 +1133,7 @@ const ACT={
  plates(b){P.pcw=+b.dataset.w;saveP();location.hash='#plates'},
  pcset(b){P.pcw=+b.dataset.w;saveP();render()},
  kbcalc(b){P.kbw=+b.dataset.w;saveP();location.hash='#kb'},kbset(b){P.kbw=+b.dataset.w;saveP();render()},
- kbstep(b){const c=kbCfg();P.kbw=Math.max(c.shell,n2((Math.round((+P.kbw||c.shell)*2)+(+b.dataset.d))/2));saveP();render()},
+ kbstep(b){const c=kbCfg();P.kbw=Math.min(c.max,Math.max(c.shell,n2((Math.round((+P.kbw||c.shell)*2)+(+b.dataset.d))/2)));saveP();render()},
  kbinv(b){const c=kbCfg(),p=b.dataset.p;P.kb={...(P.kb||{}),inv:{...c.inv,[p]:Math.max(0,Math.min(9,(+c.inv[p]||0)+(+b.dataset.d)))}};saveP();render()},
  kbreset(){delete P.kb;saveP();render()},
  pgsw(b){const id=b.dataset.id;if(!PG[id]||!P.progs[id]||id===P.active)return;PV=0;stash();P.active=id;saveP();render();scrollTo(0,0)},
