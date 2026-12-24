@@ -363,7 +363,7 @@ const UPPER=new Set(['bench','ohp','clean','latpd','dbrow']);
 const BARL=new Set(['squat','bench','deadlift','ohp','clean']);
 const inc=k=>UPPER.has(k)?incUp():incLow();
 const mk=(n,r,w,am)=>Array.from({length:n},(_,i)=>({w,r,a:!!am&&i===n-1}));
-const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,...(x.note?{note:x.note}:{}),...(x.free?{free:1}:{}),...(x.kb?{kb:1}:{}),...(x.how?{how:x.how}:{}),...(x.emom?{emom:1}:{}),sets});
+const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,...(x.note?{note:x.note}:{}),...(x.free?{free:1}:{}),...(x.kb?{kb:1}:{}),...(x.how?{how:x.how}:{}),...(x.emom?{emom:1}:{}),...(x.emi?{emi:x.emi}:{}),sets});
 /* PR sets: prescribed sets must be hit; the heaviest completed set at full reps (extras included) becomes the new number */
 const prHit=e=>{const m=e.sets.filter(s=>!s.x),r=(m[0]||e.sets[0]||{}).r||1,ok=m.length>0&&hit({...e,sets:m});let best=0;if(!e.sw)for(const s of[...e.sets,...(e.xs||[])])if(s.done&&+s.reps>=r&&+s.w>best)best=+s.w;return{ok,best:rnd(best)}};
 const hit=e=>e.sets.every(s=>s.done&&(+s.reps)>=s.r&&!(+s.w<(+s.p||0)-1e-9));
@@ -384,6 +384,49 @@ function kbSVG(pl,big){const W=big?190:64,H=big?200:68,k=W/100,cx=W/2,cy=H*0.64,
  return h+'</svg>'}
 function kbHTML(w){const c=kbCfg(),pl=kbSolve(w);if(!(+w>0))return'';
  return`<button class="bar kbl" data-act="kbcalc" data-w="${n2(w)}" aria-label="Open the kettlebell loader for ${n2(w)} kg">${kbSVG(pl||[])}<span class="plates">${pl?(pl.length?`Load ${kbTxt(pl)} into the ${n2(c.shell)} kg shell`:`Empty ${n2(c.shell)} kg shell`):`Can’t make ${n2(w)} kg with your plates. Tap to pick the closest.`}</span></button>`}
+/* double progression for kettlebell work: reps up to the top of the range, then +weight back to the bottom; capped at the bell's max. Bodyweight (st 0) work only adds reps. */
+function kbAdvance(X,ps,d,msg){ps.r=ps.r||{};ps.f=ps.f||{};const mxw=kbCfg().max;
+ for(const e of d.ex){const k=e.key,c=X[k];if(!c||c.mob||e.sw)continue;if(!e.sets.some(s=>s.done))continue;
+  const nm=c.n+(c.emom?(c.emi&&c.emi!==60?` (every ${c.emi} s)`:' (every minute)'):''),un=c.un||'reps',r=ps.r[k]||c.lo,bw=!c.st,wt=bw?'':` at ${n2(ps.w[k])} kg`;
+  if(hit(e)){ps.f[k]=0;
+   if(r<c.hi){ps.r[k]=Math.min(c.hi,r+(c.rs||1));msg.push(`${nm}: ${ps.r[k]} ${un} next time${wt}`)}
+   else if(!bw&&n2(ps.w[k]+c.st)<=mxw){ps.w[k]=n2(ps.w[k]+c.st);ps.r[k]=c.lo;msg.push(`${nm} → ${n2(ps.w[k])} kg, back to ${c.lo} ${un}`)}
+   else if(bw)msg.push(`${nm}: top of the range. ${c.harder||'Make it harder: slower lowering or a pause.'}`)
+   else msg.push(`${nm}: top of the range at the bell’s ${n2(mxw)} kg max. Slow the lowering or pause at the hardest point to keep it hard.`)}
+  else{ps.f[k]=(ps.f[k]||0)+1;if(ps.f[k]>=3){ps.f[k]=0;if(r>c.lo)ps.r[k]=c.lo;else if(!bw)ps.w[k]=Math.max(kbCfg().shell,n2(ps.w[k]-c.st));msg.push(`${nm}: 3 misses in a row, eased back to ${bw?'':n2(ps.w[k])+' kg × '}${ps.r[k]} ${un}`)}
+   else msg.push(`${nm} stays at ${bw?'':n2(ps.w[k])+' kg × '}${r} ${un} (miss ${ps.f[k]} of 3)`)}}}
+const MOB='8 minutes, easy: halos 5 each way, goblet squat hold rocking side to side 30 s, kettlebell arm bar 3 slow reps a side, half-kneeling hip-flexor stretch 30 s a side. Tick it when done.';
+const mobX=(d)=>({n:'Mobility warm-up',d,s:1,lo:8,hi:8,st:0,w:0,mob:1,un:'min',tag:'Warm-up',how:'kettlebell mobility warm up halo arm bar',note:MOB});
+const PU={n:'Push-up',s:3,lo:10,hi:25,st:0,w:0,tag:'Chest',how:'perfect push up form',note:'Stop 1–2 reps short of failure. Body in one straight line.',harder:'Raise your feet on a step, or push up from the kettlebell handles for more depth.'};
+const CH={n:'Chin-up',s:3,lo:5,hi:10,st:0,w:0,tag:'Lats',how:'chin up form',note:'Palms facing you, full hang to chin over the bar. No bar yet? Do band pulldowns, or 3 more sets of rows and log them here.',harder:'Lower over 3–4 seconds, or hold the bell between your feet.'};
+const KB4X={
+ k4_mob1:mobX(0),
+ k4_press:{n:'One-arm overhead press',d:0,s:5,lo:5,hi:8,st:1,w:20,tag:'Press',how:'one arm kettlebell overhead press form',note:'Reps are per arm, weaker arm first. Squeeze glutes, brace, press until your bicep is by your ear.'},
+ k4_bss:{n:'Bulgarian split squat',d:0,s:4,lo:6,hi:10,st:2,w:16,tag:'Legs',how:'kettlebell bulgarian split squat form',note:'Bell at your chest, back foot on a bench or couch. Reps per leg. Knee check: if your knees ached on the stairs today, skip this and do an extra set of RDLs.'},
+ k4_row:{n:'Single-arm kettlebell row',d:0,s:4,lo:8,hi:12,st:2,w:28,tag:'Back',how:'single arm kettlebell row form',note:'Reps per arm. Flat back, pull the bell to your hip, pause at the top.'},
+ k4_slrdl:{n:'Single-leg Romanian deadlift',d:0,s:3,lo:8,hi:12,st:2,w:20,tag:'Hinge',how:'kettlebell single leg romanian deadlift form',note:'Reps per leg. Hips square, reach the bell down past your knee, slow.'},
+ k4_pu1:{...PU,d:0},
+ k4_ch1:{...CH,d:0},
+ k4_curl:{n:'Kettlebell curl',d:0,s:2,lo:10,hi:15,st:2,w:12,tag:'Arms',how:'kettlebell curl form',note:'Hold the bell by the horns with both hands. Elbows pinned, last rep close to failure.'},
+ k4_carry:{n:'Suitcase carry',d:0,s:3,lo:30,hi:60,rs:10,st:2,w:32,un:'sec',tag:'Carry',how:'kettlebell suitcase carry form',note:'Seconds per side: laps of any room, or march in place. Stand tall, don’t lean.'},
+ k4_mob2:mobX(1),
+ k4_swing:{n:'Two-hand swing',d:1,s:12,lo:15,hi:20,st:2,w:24,emom:1,tag:'Every minute',how:'kettlebell two hand swing form',note:'Start a set at the top of every minute for 12 minutes. Snap the hips, arms just guide the bell.'},
+ k4_tgu:{n:'Turkish get-up',d:1,s:5,lo:1,hi:3,st:2,w:16,tag:'Get-up',how:'turkish get up step by step',note:'Reps per side, alternating sides each set. Slow and smooth; eyes on the bell.'},
+ k4_coss:{n:'Cossack squat',d:1,s:3,lo:5,hi:8,st:0,w:0,tag:'Mobility',how:'cossack squat form',note:'Reps per side. Only as deep as is comfortable. Once 8 feels easy, hold the bell at your chest and type its weight in.',harder:'Hold the bell at your chest (type the weight in).'},
+ k4_wind:{n:'Kettlebell windmill',d:1,s:3,lo:5,hi:8,st:2,w:12,tag:'Mobility',how:'kettlebell windmill form',note:'Reps per side. Bell locked out overhead, eyes on it, push the hip out and slide your other hand down your leg.'},
+ k4_mob3:mobX(2),
+ k4_pp:{n:'Kettlebell push press',d:2,s:4,lo:5,hi:8,st:2,w:24,tag:'Press',how:'kettlebell push press form',note:'Reps per arm. Quick knee dip and drive, then lower slowly (3 seconds).'},
+ k4_rl:{n:'Reverse lunge (rack)',d:2,s:4,lo:6,hi:10,st:2,w:20,tag:'Legs',how:'kettlebell front rack reverse lunge form',note:'Bell at your shoulder, step back. Reps per leg, switch the bell sides. Knee check: skip if your knees ached on stairs today.'},
+ k4_rdl:{n:'Kettlebell Romanian deadlift',d:2,s:4,lo:10,hi:15,st:2,w:32,tag:'Hinge',how:'kettlebell romanian deadlift form',note:'Hips back, soft knees, bell close to your legs. Controlled.'},
+ k4_fp:{n:'Kettlebell floor press',d:2,s:4,lo:8,hi:12,st:2,w:24,tag:'Chest',how:'kettlebell floor press form',note:'Reps per arm. Pause when your elbow touches the floor.'},
+ k4_gob:{n:'Goblet squat',d:2,s:3,lo:8,hi:12,st:2,w:20,tag:'Legs',how:'kettlebell goblet squat form',note:'Three seconds down, stop above any depth that hurts.'},
+ k4_pu2:{...PU,d:2},
+ k4_ch2:{...CH,d:2},
+ k4_ext:{n:'Overhead triceps extension',d:2,s:2,lo:10,hi:15,st:2,w:12,tag:'Arms',how:'kettlebell overhead triceps extension',note:'Hold the bell by the horns behind your head, elbows pointing up. Last rep close to failure.'},
+ k4_mob4:mobX(3),
+ k4_hswing:{n:'Heavy swing',d:3,s:10,lo:10,hi:15,st:2,w:28,emom:1,emi:90,tag:'Every 90 s',how:'heavy kettlebell swing form',note:'One set of 10 every 90 seconds. Powerful hip snap, crisp lockout.'},
+ k4_tgu2:{n:'Turkish get-up (heavy)',d:3,s:3,lo:1,hi:3,st:2,w:20,tag:'Get-up',how:'turkish get up step by step',note:'Reps per side. Heavier than Tuesday, fully controlled.'},
+ k4_rack:{n:'Rack carry',d:3,s:3,lo:30,hi:60,rs:10,st:2,w:24,un:'sec',tag:'Carry',how:'kettlebell front rack carry',note:'Seconds per side, bell resting at your shoulder. Ribs down, stand tall.'}};
 const KBX={
  kb_swa:{n:'Two-hand swing',d:0,s:12,lo:15,hi:20,st:2,w:24,emom:1,tag:'Every minute',how:'kettlebell two hand swing form',note:'Start a set at the top of every minute for 12 minutes; rest whatever is left of the minute. Snap the hips, arms just guide the bell. Fast and crisp.'},
  kb_carry:{n:'Suitcase carry',d:0,s:3,lo:30,hi:60,rs:10,st:2,w:32,un:'sec',tag:'Carry',how:'kettlebell suitcase carry form',note:'Timed, so you don’t need a long path. The reps box is seconds per side: walk laps of any room, hallway or garage (turn around slowly), or march in place. Stand tall; don’t lean toward or away from the bell. Then switch hands.'},
@@ -482,13 +525,21 @@ const PROGS=[
   if(PRK[n]!==e.key||!(l in ps.w))continue;const h=prHit(e);
   if(h.ok){ps.f[l]=0;const tgt=ps.w[l]+i,up=h.best>tgt;ps.w[l]=up?h.best:tgt;msg.push(`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}`+(up?` (you lifted ${fw(h.best)}, more than the ${fw(tgt)} planned)`:''))}
   else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
+{id:'kb4',unit:'kg',per:4,days:['Strength A','Power + mobility','Strength B','Conditioning'],name:'Kettlebell Full Body',by:'Built for Iron Log',freq:'4 days in a row',len:'Ongoing',lvl:'Any',
+ about:'Kettlebell only, built for four days in a row (for example Monday to Thursday). Two strength days (press, single-leg work, rows, hinges, push-ups, chin-ups, arms) alternate with a lighter power-and-mobility day and a conditioning day, so the week doesn’t wear you down. Every day starts with an 8-minute mobility warm-up. Each lift adds reps first, then weight once you reach the top of its range. Weights are in kg; bodyweight moves just add reps.',
+ setup:Object.keys(KB4X).filter(k=>KB4X[k].st&&!KB4X[k].mob).map(k=>({k,label:`${KB4X[k].n}: starting weight`,def:KB4X[k].w,u:'kg'})),
+ init:v=>{const w={},r={};for(const k in KB4X){const c=KB4X[k];w[k]=c.st?Math.min(kbCfg().max,+v[k]>0?n2(v[k]):c.w):0;r[k]=c.lo}return{idx:0,w,r,f:{}}},
+ fields:()=>Object.keys(KB4X).filter(k=>KB4X[k].st&&!KB4X[k].mob).map(k=>({k,label:KB4X[k].n})),
+ session(ps){const n=ps.idx%4,wk=Math.floor(ps.idx/4)+1;ps.r=ps.r||{};const names=['Strength A','Power + mobility','Strength B','Conditioning'];
+  return{label:names[n],sub:'Week '+wk,ex:Object.keys(KB4X).filter(k=>KB4X[k].d===n).map(k=>{const c=KB4X[k],w=c.st?(ps.w[k]||c.w):(ps.w[k]||0);return ex(k,c.n,mk(c.s,ps.r[k]||c.lo,w),{tag:c.tag,slot:k,note:c.note,kb:1,how:c.how,emom:c.emom,emi:c.emi})})}},
+ advance(ps,d,msg){kbAdvance(KB4X,ps,d,msg)}},
 {id:'kb',unit:'kg',per:2,days:['Kettlebell A','Kettlebell B'],name:'Kettlebell A / B',by:'Built for Iron Log',freq:'2 days a week',len:'Ongoing',lvl:'Any',
  about:'For one adjustable kettlebell, on days off from the barbell. Day A is swings every minute plus heavy carries (about 20 minutes). Day B is a one-arm press, row, hinge, goblet squat and swings (about 25 minutes). Weights are in kg. Each lift adds reps first, then weight once you reach the top of its range. Every exercise shows how to load the bell.',
  setup:Object.keys(KBX).map(k=>({k,label:`${KBX[k].n}${KBX[k].d?' (Day B)':' (Day A)'}: starting weight`,def:KBX[k].w,u:'kg'})),
  init:v=>{const w={},r={};for(const k in KBX){w[k]=Math.min(kbCfg().max,+v[k]>0?n2(v[k]):KBX[k].w);r[k]=KBX[k].lo}return{idx:0,w,r,f:{}}},
  fields:()=>Object.keys(KBX).map(k=>({k,label:`${KBX[k].n}${KBX[k].d?' (Day B)':' (Day A)'}`})),
  session(ps){const A=ps.idx%2===0,wk=Math.floor(ps.idx/2)+1;ps.r=ps.r||{};
-  const mx=k=>{const c=KBX[k];return ex(k,c.n,mk(c.s,ps.r[k]||c.lo,ps.w[k]||c.w),{tag:c.tag,slot:k,note:c.note,kb:1,how:c.how,emom:c.emom})};
+  const mx=k=>{const c=KBX[k];return ex(k,c.n,mk(c.s,ps.r[k]||c.lo,ps.w[k]||c.w),{tag:c.tag,slot:k,note:c.note,kb:1,how:c.how,emom:c.emom,emi:c.emi})};
   return{label:A?'Kettlebell A':'Kettlebell B',sub:`${A?'Swings + carries':'Press, row, hinge, squat, swings'} · week ${wk}`,ex:Object.keys(KBX).filter(k=>KBX[k].d===(A?0:1)).map(mx)}},
  advance(ps,d,msg){ps.r=ps.r||{};ps.f=ps.f||{};const mxw=kbCfg().max;
   for(const e of d.ex){const k=e.key,c=KBX[k];if(!c||e.sw)continue;if(!e.sets.some(s=>s.done))continue;
@@ -720,7 +771,7 @@ function vToday(){let h='';
   ${e.note&&!e.sw?`<p class="cue">${esc(e.note)}</p>`:''}<div class="exl">${lastLine(e)}</div>
   <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.added?(e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xrem" data-e="${i}">Remove${e.perm?' from this day':''}</button>`):e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}${e.sets.some(s=>s.done)?'':' · '}<a class="lnk" href="${howURL(e)}" target="_blank" rel="noopener" aria-label="How to do ${esc(e.name)}: video demos">How to ▶</a> · <button class="lnk" data-act="xcfg" data-e="${i}" aria-expanded="${XC===i}">${xAdj(e)?'Sets, reps & rest':'Rest time'}</button>${(()=>{const c=xcOf(e.name);return c&&(c.rest>0||(xAdj(e)&&(c.s>0||c.r>0)))?` <span class="mut">(${[xAdj(e)&&(c.s>0||c.r>0)?`${c.s||'–'}×${c.r||'–'}`:'',c.rest>0?mmss(c.rest)+' rest':''].filter(Boolean).join(', ')})</span>`:''})()}</div>
   ${XC===i?xcPanel(e,i):''}
-  ${e.emom?(()=>{const m=emOf();return m&&m.e===i?`<div class="emc" id="emc" aria-hidden="true"></div>`:e.sets.filter(s=>!s.x).every(s=>s.done)?'':`<button class="btn pri emgo" data-act="emgo" data-e="${i}">▶ Start every-minute timer (${e.sets.filter(s=>!s.x).length} rounds)</button>`})():''}<div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):e.kb&&top>0?kbHTML(top):''}</div>
+  ${e.emom?(()=>{const m=emOf();return m&&m.e===i?`<div class="emc" id="emc" aria-hidden="true"></div>`:e.sets.filter(s=>!s.x).every(s=>s.done)?'':`<button class="btn pri emgo" data-act="emgo" data-e="${i}">▶ Start ${e.emi&&e.emi!==60?`every-${e.emi}-second`:'every-minute'} timer (${e.sets.filter(s=>!s.x).length} rounds)</button>`})():''}<div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):e.kb&&top>0?kbHTML(top):''}</div>
   <div id="wu${i}">${wuRows(e,i)}</div>
   ${e.sets.map((s,j)=>{const est=s.a&&s.done&&+s.reps>0&&+s.w>0?`<b>e1RM ${Math.round(e1(+s.w,+s.reps))}</b>`:'';
    return`<div class="set${s.done?' done':''}${s.x?' xset':''}"><span class="n">${s.x?'+':j+1}</span><span class="wu"><input inputmode="decimal" data-in="w" data-e="${i}" data-s="${j}" value="${+s.w>0?n2(s.w):''}" placeholder="${e.acc?'BW':'0'}" aria-label="${esc(e.name)} set ${j+1} weight"><em>${e.kb?'kg':P.unit}</em></span><span class="by">×</span><input inputmode="numeric" data-in="reps" data-e="${i}" data-s="${j}" value="${esc(s.reps)}" aria-label="${esc(e.name)} set ${j+1} reps"><span class="hint">${est||(s.x?(s.done?'Extra set':`Extra · <button class="lnk" data-act="xsdel" data-e="${i}" data-s="${j}" aria-label="Remove extra set">Remove</button>`):s.a?`${s.r}+ reps<br>as many as you can`:`${s.r} reps`)}</span><button class="chk" data-act="tick" data-e="${i}" data-s="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j+1} done">${CHECK}</button></div>`}).join('')}
@@ -844,7 +895,7 @@ function bwRate(){const t0=Date.now()-28*864e5,pts=W.filter(w=>w.ts>=t0);if(pts.
  const perWkKg=num/den*7*864e5;return{kgwk:perWkKg,pct:perWkKg/my*100}}
 function coachReview(){const now=Date.now(),D=864e5,items=[],pg=PG[P.active],u=P.unit;
  if(L.length<3)return{head:'Log a few workouts and the coach will start spotting patterns.',items:[]};
- const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,sqp:3,split4:4,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
+ const per=pg?({ss:3,gzclp:3,'531bbb':4,texas:3,sqp:3,split4:4,kb:2,kb4:4,smolovjr:4}[pg.id]||3):3,d14=L.filter(l=>now-l.ts<=14*D).length,first=L[L.length-1].ts,logs8=L.filter(l=>now-l.ts<=56*D);
  let anyStall=false,missN=0;
  if(now-first>=14*D&&d14<per*2*.7)items.push({pri:1,kind:'warn',title:'Consistency is the first fix',body:`You trained ${d14} time${d14===1?'':'s'} in the last 2 weeks, against about ${per*2} planned. Progression relies on regular sessions; missing them is the most common reason lifts stall. Pick training days you can keep, even if a session has to be short.`});
  for(const lift of ['squat','bench','deadlift','ohp']){const S=liftSessions(lift,56);if(S.length<2)continue;const name=LN[lift];missN+=S.filter(x=>x.missed&&now-x.ts<=14*D).length;
@@ -1048,13 +1099,13 @@ function tone(f,dur,dt=0,vol=.3){try{const a=RT.ac;if(!a)return;const o=a.create
 function buzz(ms){try{if(HAP)HAP.vibrate({duration:ms});else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 const emOf=()=>{const d=P.draft;return d&&d.em&&d.ex[d.em.e]?d.em:null};
 function emState(){const m=emOf();if(!m)return null;const e=P.draft.ex[m.e],n=e.sets.filter(s=>!s.x).length,el=Date.now()-m.t0;
- if(el<0)return{m,e,n,pre:1,left:Math.ceil(-el/1000),round:0};const round=Math.floor(el/60000)+1;return{m,e,n,round,left:Math.ceil((60000-el%60000)/1000)%60||60,done:round>n}}
+ const iv=(+e.emi||60)*1000;if(el<0)return{m,e,n,iv,pre:1,left:Math.ceil(-el/1000),round:0};const round=Math.floor(el/iv)+1;return{m,e,n,iv,round,left:Math.ceil((iv-el%iv)/1000)||iv/1000,done:round>n}}
 async function emLock(on){try{if(on){if(navigator.wakeLock&&!EM.wl){EM.wl=await navigator.wakeLock.request('screen');EM.wl.addEventListener('release',()=>{EM.wl=null})}}else if(EM.wl){await EM.wl.release();EM.wl=null}}catch(e){}}
-function emNotify(m,n){if(!LNO)return;try{const at=[];for(let k=1;k<=n;k++)at.push({id:200+k,title:k<n?`Round ${k+1} of ${n}`:'Every-minute block done',body:k<n?'Go! Next set.':'Nice work.',channelId:'rest',schedule:{at:new Date(m.t0+k*60000),allowWhileIdle:true}});
+function emNotify(m,n,iv){if(!LNO)return;try{const at=[];for(let k=1;k<=n;k++)at.push({id:200+k,title:k<n?`Round ${k+1} of ${n}`:'Every-minute block done',body:k<n?'Go! Next set.':'Nice work.',channelId:'rest',schedule:{at:new Date(m.t0+k*iv),allowWhileIdle:true}});
  at.unshift({id:200,title:`Round 1 of ${n}`,body:'Go!',channelId:'rest',schedule:{at:new Date(m.t0),allowWhileIdle:true}});LNO.schedule({notifications:at}).catch(()=>{})}catch(e){}}
 function emUnnotify(){if(!LNO)return;try{LNO.cancel({notifications:Array.from({length:42},(_,k)=>({id:200+k}))}).catch(()=>{})}catch(e){}}
 function emStart(i){const d=P.draft;if(!d||!d.ex[i])return;audio();stopRest();const e=d.ex[i],n=e.sets.filter(s=>!s.x).length;
- d.em={e:i,t0:Date.now()+5000};if(!d.started)d.started=Date.now();EM.last=-99;EM.pip=-1;saveP();emLock(true);emNotify(d.em,n);emRun();render()}
+ d.em={e:i,t0:Date.now()+5000};if(!d.started)d.started=Date.now();EM.last=-99;EM.pip=-1;saveP();emLock(true);emNotify(d.em,n,(+e.emi||60)*1000);emRun();render()}
 function emStop(msg){const d=P.draft;clearInterval(EM.iv);EM.iv=0;emLock(false);emUnnotify();if(d&&d.em){delete d.em;saveP()}const b=$('#emom');if(b)b.hidden=true;document.body.classList.remove('emming');if(msg)toast(msg);render()}
 function emRun(){clearInterval(EM.iv);EM.iv=setInterval(emTick,200);emTick()}
 function emTick(){const st=emState(),b=$('#emom');if(!st){clearInterval(EM.iv);EM.iv=0;if(b)b.hidden=true;document.body.classList.remove('emming');return}
