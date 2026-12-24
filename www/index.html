@@ -398,7 +398,7 @@ function kbAdvance(X,ps,d,msg){ps.r=ps.r||{};ps.f=ps.f||{};const mxw=kbCfg().max
 const MOB='8 minutes, easy: halos 5 each way, goblet squat hold rocking side to side 30 s, kettlebell arm bar 3 slow reps a side, half-kneeling hip-flexor stretch 30 s a side. Tick it when done.';
 const mobX=(d)=>({n:'Mobility warm-up',d,s:1,lo:8,hi:8,st:0,w:0,mob:1,un:'min',tag:'Warm-up',how:'kettlebell mobility warm up halo arm bar',note:MOB});
 const PU={n:'Push-up',s:3,lo:10,hi:25,st:0,w:0,tag:'Chest',how:'perfect push up form',note:'Stop 1–2 reps short of failure. Body in one straight line.',harder:'Raise your feet on a step, or push up from the kettlebell handles for more depth.'};
-const CH={n:'Chin-up',s:3,lo:5,hi:10,st:0,w:0,tag:'Lats',how:'chin up form',note:'Palms facing you, full hang to chin over the bar. No bar yet? Do band pulldowns, or 3 more sets of rows and log them here.',harder:'Lower over 3–4 seconds, or hold the bell between your feet.'};
+const CH={n:'Chin-up',s:3,lo:5,hi:10,st:0,w:0,tag:'Lats',how:'chin up form',note:'Palms facing you, full hang to chin over the bar. ',harder:'Lower over 3–4 seconds, or hold the bell between your feet.'};
 const KB4X={
  k4_mob1:mobX(0),
  k4_press:{n:'One-arm overhead press',d:0,s:5,lo:5,hi:8,st:1,w:20,tag:'Press',how:'one arm kettlebell overhead press form',note:'Reps are per arm, weaker arm first. Squeeze glutes, brace, press until your bicep is by your ear.'},
@@ -406,7 +406,7 @@ const KB4X={
  k4_row:{n:'Single-arm kettlebell row',d:0,s:4,lo:8,hi:12,st:2,w:28,tag:'Back',how:'single arm kettlebell row form',note:'Reps per arm. Flat back, pull the bell to your hip, pause at the top.'},
  k4_slrdl:{n:'Single-leg Romanian deadlift',d:0,s:3,lo:8,hi:12,st:2,w:20,tag:'Hinge',how:'kettlebell single leg romanian deadlift form',note:'Reps per leg. Hips square, reach the bell down past your knee, slow.'},
  k4_pu1:{...PU,d:0},
- k4_ch1:{...CH,d:0},
+ k4_po:{n:'Kettlebell pullover',d:0,s:3,lo:10,hi:15,st:2,w:12,tag:'Lats',how:'kettlebell pullover floor form',note:'Lie on the floor holding the bell by the horns over your chest. Lower it behind your head with slightly bent elbows until you feel the stretch under your arms, then pull it back over. Ribs down, slow.'},
  k4_curl:{n:'Kettlebell curl',d:0,s:2,lo:10,hi:15,st:2,w:12,tag:'Arms',how:'kettlebell curl form',note:'Hold the bell by the horns with both hands. Elbows pinned, last rep close to failure.'},
  k4_carry:{n:'Suitcase carry',d:0,s:3,lo:30,hi:60,rs:10,st:2,w:32,un:'sec',tag:'Carry',how:'kettlebell suitcase carry form',note:'Seconds per side: laps of any room, or march in place. Stand tall, don’t lean.'},
  k4_mob2:mobX(1),
@@ -421,7 +421,7 @@ const KB4X={
  k4_fp:{n:'Kettlebell floor press',d:2,s:4,lo:8,hi:12,st:2,w:24,tag:'Chest',how:'kettlebell floor press form',note:'Reps per arm. Pause when your elbow touches the floor.'},
  k4_gob:{n:'Goblet squat',d:2,s:3,lo:8,hi:12,st:2,w:20,tag:'Legs',how:'kettlebell goblet squat form',note:'Three seconds down, stop above any depth that hurts.'},
  k4_pu2:{...PU,d:2},
- k4_ch2:{...CH,d:2},
+ k4_lrow:{n:'Lat row',d:2,s:3,lo:10,hi:15,st:2,w:24,tag:'Lats',how:'single arm kettlebell lat row',note:'One-arm row with your elbow tight to your side, pulling the bell back toward your hip (not up to your chest). Pause 1 second at the top. Reps per arm.'},
  k4_ext:{n:'Overhead triceps extension',d:2,s:2,lo:10,hi:15,st:2,w:12,tag:'Arms',how:'kettlebell overhead triceps extension',note:'Hold the bell by the horns behind your head, elbows pointing up. Last rep close to failure.'},
  k4_mob4:mobX(3),
  k4_hswing:{n:'Heavy swing',d:3,s:10,lo:10,hi:15,st:2,w:28,emom:1,emi:90,tag:'Every 90 s',how:'heavy kettlebell swing form',note:'One set of 10 every 90 seconds. Powerful hip snap, crisp lockout.'},
@@ -526,7 +526,7 @@ const PROGS=[
   if(h.ok){ps.f[l]=0;const tgt=ps.w[l]+i,up=h.best>tgt;ps.w[l]=up?h.best:tgt;msg.push(`${LN[l]} triple PR! 3RM → ${fw(ps.w[l])}`+(up?` (you lifted ${fw(h.best)}, more than the ${fw(tgt)} planned)`:''))}
   else{ps.f[l]=(ps.f[l]||0)+1;if(ps.f[l]>=3){ps.w[l]=rnd(ps.w[l]*.95);ps.f[l]=0;msg.push(`${LN[l]}: three misses in a row, reset to ${fw(ps.w[l])} to build back up`)}else msg.push(`${LN[l]}: missed, same weight next week (miss ${ps.f[l]} of 3)`)}}}},
 {id:'kb4',unit:'kg',per:4,days:['Strength A','Power + mobility','Strength B','Conditioning'],name:'Kettlebell Full Body',by:'Built for Iron Log',freq:'4 days in a row',len:'Ongoing',lvl:'Any',
- about:'Kettlebell only, built for four days in a row (for example Monday to Thursday). Two strength days (press, single-leg work, rows, hinges, push-ups, chin-ups, arms) alternate with a lighter power-and-mobility day and a conditioning day, so the week doesn’t wear you down. Every day starts with an 8-minute mobility warm-up. Each lift adds reps first, then weight once you reach the top of its range. Weights are in kg; bodyweight moves just add reps.',
+ about:'Kettlebell only, built for four days in a row (for example Monday to Thursday). Two strength days (press, single-leg work, rows, hinges, push-ups, lat work, arms) alternate with a lighter power-and-mobility day and a conditioning day, so the week doesn’t wear you down. Every day starts with an 8-minute mobility warm-up. Each lift adds reps first, then weight once you reach the top of its range. Weights are in kg; bodyweight moves just add reps.',
  setup:Object.keys(KB4X).filter(k=>KB4X[k].st&&!KB4X[k].mob).map(k=>({k,label:`${KB4X[k].n}: starting weight`,def:KB4X[k].w,u:'kg'})),
  init:v=>{const w={},r={};for(const k in KB4X){const c=KB4X[k];w[k]=c.st?Math.min(kbCfg().max,+v[k]>0?n2(v[k]):c.w):0;r[k]=c.lo}return{idx:0,w,r,f:{}}},
  fields:()=>Object.keys(KB4X).filter(k=>KB4X[k].st&&!KB4X[k].mob).map(k=>({k,label:KB4X[k].n})),
