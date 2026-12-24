@@ -251,6 +251,10 @@ select,.fld input{height:46px}
 #rest .rtap{background:none;min-width:56px;height:auto;display:grid;text-align:left;padding:0 4px 0 0;line-height:1.1}
 #rest.paused #restt{opacity:.55}
 #rest{padding-left:12px}
+#emom{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--red);color:#fff;border-radius:18px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:10px;z-index:8;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#emom[hidden]{display:none}#emom .emi{flex:1;display:grid;line-height:1.1}#emom .emt{font:700 40px/1 'Barlow Condensed',sans-serif}#emom small{font-size:13px;opacity:.9}#emom button{background:rgba(0,0,0,.25);color:#fff;border:0;border-radius:999px;height:48px;padding:0 20px;font:600 15px Inter,sans-serif;cursor:pointer}
+body.emming{padding-bottom:calc(170px + env(safe-area-inset-bottom))}body.emming #rest{display:none}
+.emgo{width:100%;margin:6px 0 4px}.emc{font:700 20px 'Barlow Condensed',sans-serif;color:var(--red);margin:6px 0}
 #rsheet{position:fixed;inset:0;z-index:9;display:grid;align-items:end}
 #rsheet[hidden]{display:none}
 .rsb{position:absolute;inset:0;background:rgba(0,0,0,.5)}
@@ -318,6 +322,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <div id="hsheet" hidden role="dialog" aria-modal="true" aria-labelledby="htitle"><div class="rsb" data-act="hclose"></div><div class="rsp xsp"><div class="rsh"><b id="htitle">History</b><button class="btn sm ghost" data-act="hclose">Close</button></div><div id="hbody"></div></div></div>
 <div id="xsheet" hidden role="dialog" aria-modal="true" aria-label="Swap exercise"><div class="rsb" data-act="xclose"></div><div class="rsp xsp"><div class="rsh"><b id="xtitle">Swap exercise</b><button class="btn sm ghost" data-act="xclose">Close</button></div><div id="xbody"></div></div></div>
 <div id="rsheet" hidden role="dialog" aria-modal="true" aria-label="Rest timer"><div class="rsb" data-act="rclose"></div><div class="rsp"><div class="rsh"><b>Rest timer</b><button class="btn sm ghost" data-act="rclose">Close</button></div><div id="rsbody"></div></div></div>
+<div id="emom" hidden role="timer" aria-live="off"><div class="emi"><small class="emr">Get ready</small><span class="emt">5</span><small class="emx"></small></div><button data-act="emstop" aria-label="Stop the every-minute timer">Stop</button></div>
 <div id="toast" hidden></div>
 <nav class="tabs" id="tabs">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/></svg>Today</a>
@@ -358,7 +363,7 @@ const UPPER=new Set(['bench','ohp','clean','latpd','dbrow']);
 const BARL=new Set(['squat','bench','deadlift','ohp','clean']);
 const inc=k=>UPPER.has(k)?incUp():incLow();
 const mk=(n,r,w,am)=>Array.from({length:n},(_,i)=>({w,r,a:!!am&&i===n-1}));
-const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,...(x.note?{note:x.note}:{}),...(x.free?{free:1}:{}),...(x.kb?{kb:1}:{}),...(x.how?{how:x.how}:{}),sets});
+const ex=(key,name,sets,x={})=>({key,name,lift:x.lift||(LN[key]?key:null),tag:x.tag||'',acc:x.acc?1:0,slot:x.slot||x.tag||key,...(x.note?{note:x.note}:{}),...(x.free?{free:1}:{}),...(x.kb?{kb:1}:{}),...(x.how?{how:x.how}:{}),...(x.emom?{emom:1}:{}),sets});
 /* PR sets: prescribed sets must be hit; the heaviest completed set at full reps (extras included) becomes the new number */
 const prHit=e=>{const m=e.sets.filter(s=>!s.x),r=(m[0]||e.sets[0]||{}).r||1,ok=m.length>0&&hit({...e,sets:m});let best=0;if(!e.sw)for(const s of[...e.sets,...(e.xs||[])])if(s.done&&+s.reps>=r&&+s.w>best)best=+s.w;return{ok,best:rnd(best)}};
 const hit=e=>e.sets.every(s=>s.done&&(+s.reps)>=s.r&&!(+s.w<(+s.p||0)-1e-9));
@@ -380,8 +385,8 @@ function kbSVG(pl,big){const W=big?190:64,H=big?200:68,k=W/100,cx=W/2,cy=H*0.64,
 function kbHTML(w){const c=kbCfg(),pl=kbSolve(w);if(!(+w>0))return'';
  return`<button class="bar kbl" data-act="kbcalc" data-w="${n2(w)}" aria-label="Open the kettlebell loader for ${n2(w)} kg">${kbSVG(pl||[])}<span class="plates">${pl?(pl.length?`Load ${kbTxt(pl)} into the ${n2(c.shell)} kg shell`:`Empty ${n2(c.shell)} kg shell`):`Can’t make ${n2(w)} kg with your plates. Tap to pick the closest.`}</span></button>`}
 const KBX={
- kb_swa:{n:'Two-hand swing',d:0,s:12,lo:15,hi:20,st:2,w:24,tag:'Every minute',how:'kettlebell two hand swing form',note:'Start a set at the top of every minute for 12 minutes; rest whatever is left of the minute. Snap the hips, arms just guide the bell. Fast and crisp.'},
- kb_carry:{n:'Suitcase carry',d:0,s:3,lo:40,hi:60,rs:10,st:2,w:32,m:1,tag:'Carry',how:'kettlebell suitcase carry form',note:'The reps box is metres per side. Stand tall; don’t lean toward or away from the bell. Switch hands and walk back.'},
+ kb_swa:{n:'Two-hand swing',d:0,s:12,lo:15,hi:20,st:2,w:24,emom:1,tag:'Every minute',how:'kettlebell two hand swing form',note:'Start a set at the top of every minute for 12 minutes; rest whatever is left of the minute. Snap the hips, arms just guide the bell. Fast and crisp.'},
+ kb_carry:{n:'Suitcase carry',d:0,s:3,lo:30,hi:60,rs:10,st:2,w:32,un:'sec',tag:'Carry',how:'kettlebell suitcase carry form',note:'Timed, so you don’t need a long path. The reps box is seconds per side: walk laps of any room, hallway or garage (turn around slowly), or march in place. Stand tall; don’t lean toward or away from the bell. Then switch hands.'},
  kb_press:{n:'One-arm overhead press',d:1,s:5,lo:5,hi:8,st:1,w:20,tag:'Press',how:'one arm kettlebell overhead press form',note:'Reps are per arm, weaker arm first. Get the bell to your shoulder with both hands. Squeeze glutes, brace, press until your bicep is by your ear. Shoulder pinch at the top: go lighter, or do floor press instead.'},
  kb_row:{n:'Single-arm kettlebell row',d:1,s:4,lo:8,hi:12,st:2,w:28,tag:'Pull',how:'single arm kettlebell row form',note:'Reps are per arm. Flat back, pull the bell to your hip, pause at the top.'},
  kb_rdl:{n:'Kettlebell Romanian deadlift',d:1,s:3,lo:10,hi:15,st:2,w:32,tag:'Hinge',how:'kettlebell romanian deadlift form',note:'Push your hips back with soft knees, bell close to your legs, flat back. Controlled, not fast.'},
@@ -483,11 +488,11 @@ const PROGS=[
  init:v=>{const w={},r={};for(const k in KBX){w[k]=Math.min(kbCfg().max,+v[k]>0?n2(v[k]):KBX[k].w);r[k]=KBX[k].lo}return{idx:0,w,r,f:{}}},
  fields:()=>Object.keys(KBX).map(k=>({k,label:`${KBX[k].n}${KBX[k].d?' (Day B)':' (Day A)'}`})),
  session(ps){const A=ps.idx%2===0,wk=Math.floor(ps.idx/2)+1;ps.r=ps.r||{};
-  const mx=k=>{const c=KBX[k];return ex(k,c.n,mk(c.s,ps.r[k]||c.lo,ps.w[k]||c.w),{tag:c.tag,slot:k,note:c.note,kb:1,how:c.how})};
+  const mx=k=>{const c=KBX[k];return ex(k,c.n,mk(c.s,ps.r[k]||c.lo,ps.w[k]||c.w),{tag:c.tag,slot:k,note:c.note,kb:1,how:c.how,emom:c.emom})};
   return{label:A?'Kettlebell A':'Kettlebell B',sub:`${A?'Swings + carries':'Press, row, hinge, squat, swings'} · week ${wk}`,ex:Object.keys(KBX).filter(k=>KBX[k].d===(A?0:1)).map(mx)}},
  advance(ps,d,msg){ps.r=ps.r||{};ps.f=ps.f||{};const mxw=kbCfg().max;
   for(const e of d.ex){const k=e.key,c=KBX[k];if(!c||e.sw)continue;if(!e.sets.some(s=>s.done))continue;
-   const nm=c.n+(k==='kb_swa'?' (every minute)':''),un=c.m?'m':'reps',r=ps.r[k]||c.lo;
+   const nm=c.n+(k==='kb_swa'?' (every minute)':''),un=c.un||'reps',r=ps.r[k]||c.lo;
    if(hit(e)){ps.f[k]=0;
     if(r<c.hi){ps.r[k]=Math.min(c.hi,r+(c.rs||1));msg.push(`${nm}: ${ps.r[k]} ${un} next time at ${n2(ps.w[k])} kg`)}
     else if(n2(ps.w[k]+c.st)<=mxw){ps.w[k]=n2(ps.w[k]+c.st);ps.r[k]=c.lo;msg.push(`${nm} → ${n2(ps.w[k])} kg, back to ${c.lo} ${un}`)}
@@ -713,9 +718,9 @@ function vToday(){let h='';
  h+=d.ex.map((e,i)=>{const top=Math.max(...e.sets.map(s=>+s.w||0));
   return`<section class="card ex"><header>${e.tag?`<span class="tag">${esc(e.tag)}</span>`:''}<h3>${esc(e.name)}</h3><span class="scheme">${esc(scheme(e.sets.filter(s=>!s.x).length?e.sets.filter(s=>!s.x):e.sets,e.kb?'kg':0))}${e.sets.some(s=>s.x)?` +${e.sets.filter(s=>s.x).length}`:''}</span></header>
   ${e.note&&!e.sw?`<p class="cue">${esc(e.note)}</p>`:''}<div class="exl">${lastLine(e)}</div>
-  <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.added?(e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xrem" data-e="${i}">Remove${e.perm?' from this day':''}</button>`):e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`} · <a class="lnk" href="${howURL(e)}" target="_blank" rel="noopener" aria-label="How to do ${esc(e.name)}: video demos">How to ▶</a> · <button class="lnk" data-act="xcfg" data-e="${i}" aria-expanded="${XC===i}">${xAdj(e)?'Sets, reps & rest':'Rest time'}</button>${(()=>{const c=xcOf(e.name);return c&&(c.rest>0||(xAdj(e)&&(c.s>0||c.r>0)))?` <span class="mut">(${[xAdj(e)&&(c.s>0||c.r>0)?`${c.s||'–'}×${c.r||'–'}`:'',c.rest>0?mmss(c.rest)+' rest':''].filter(Boolean).join(', ')})</span>`:''})()}</div>
+  <div class="exa">${e.sw?`<span class="tag sw">${e.once?'Today only':'Swapped'}</span> <span class="mut">for ${esc(e.orig&&e.orig.name||'')}</span> · `:''}${e.added?(e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xrem" data-e="${i}">Remove${e.perm?' from this day':''}</button>`):e.sets.some(s=>s.done)?'':`<button class="lnk" data-act="xopen" data-e="${i}">${e.sw?'Change':'Swap exercise'}</button>`}${e.sets.some(s=>s.done)?'':' · '}<a class="lnk" href="${howURL(e)}" target="_blank" rel="noopener" aria-label="How to do ${esc(e.name)}: video demos">How to ▶</a> · <button class="lnk" data-act="xcfg" data-e="${i}" aria-expanded="${XC===i}">${xAdj(e)?'Sets, reps & rest':'Rest time'}</button>${(()=>{const c=xcOf(e.name);return c&&(c.rest>0||(xAdj(e)&&(c.s>0||c.r>0)))?` <span class="mut">(${[xAdj(e)&&(c.s>0||c.r>0)?`${c.s||'–'}×${c.r||'–'}`:'',c.rest>0?mmss(c.rest)+' rest':''].filter(Boolean).join(', ')})</span>`:''})()}</div>
   ${XC===i?xcPanel(e,i):''}
-  <div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):e.kb&&top>0?kbHTML(top):''}</div>
+  ${e.emom?(()=>{const m=emOf();return m&&m.e===i?`<div class="emc" id="emc" aria-hidden="true"></div>`:e.sets.filter(s=>!s.x).every(s=>s.done)?'':`<button class="btn pri emgo" data-act="emgo" data-e="${i}">▶ Start every-minute timer (${e.sets.filter(s=>!s.x).length} rounds)</button>`})():''}<div id="pl${i}">${isBar(e)&&top>0?plateHTML(top):e.kb&&top>0?kbHTML(top):''}</div>
   <div id="wu${i}">${wuRows(e,i)}</div>
   ${e.sets.map((s,j)=>{const est=s.a&&s.done&&+s.reps>0&&+s.w>0?`<b>e1RM ${Math.round(e1(+s.w,+s.reps))}</b>`:'';
    return`<div class="set${s.done?' done':''}${s.x?' xset':''}"><span class="n">${s.x?'+':j+1}</span><span class="wu"><input inputmode="decimal" data-in="w" data-e="${i}" data-s="${j}" value="${+s.w>0?n2(s.w):''}" placeholder="${e.acc?'BW':'0'}" aria-label="${esc(e.name)} set ${j+1} weight"><em>${e.kb?'kg':P.unit}</em></span><span class="by">×</span><input inputmode="numeric" data-in="reps" data-e="${i}" data-s="${j}" value="${esc(s.reps)}" aria-label="${esc(e.name)} set ${j+1} reps"><span class="hint">${est||(s.x?(s.done?'Extra set':`Extra · <button class="lnk" data-act="xsdel" data-e="${i}" data-s="${j}" aria-label="Remove extra set">Remove</button>`):s.a?`${s.r}+ reps<br>as many as you can`:`${s.r} reps`)}</span><button class="chk" data-act="tick" data-e="${i}" data-s="${j}" aria-pressed="${s.done}" aria-label="Mark set ${j+1} done">${CHECK}</button></div>`}).join('')}
@@ -1037,10 +1042,39 @@ function rsDraw(){const k=rsKey(),run=k==='run',pa=k==='pause',t=run||pa?restLef
  ${!run&&!pa&&RT.set>0&&RT.set!==dft?`<button class="btn sm ghost" data-act="rdef">Use ${mmss(RT.set)} after every set</button>`:`<p class="mut" style="text-align:center;margin:0">${dft?`Starts on its own for ${mmss(dft)} when you tick a set.`:'Doesn’t start on its own. Set a rest time in Settings to change that.'}</p>`}`}
 try{const r=JSON.parse(localStorage.getItem('ironlog.rest')||'null');if(r){RT.set=+r.set||0;RT.pause=+r.pause||0;if(+r.end>Date.now()){RT.end=+r.end;RT.iv=setInterval(tickRest,250)}}}catch(e){}
 if(!RT.set)RT.set=+P.rest||180;
+/* ---------- every-minute (EMOM) timer: a 5 s countdown, then a new set starts at the top of every minute; the last minute's set is ticked for you ---------- */
+const EM={iv:0,wl:null,last:-99,pip:-1};
+function tone(f,dur,dt=0,vol=.3){try{const a=RT.ac;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(vol,a.currentTime+dt);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dt+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+dt);o.stop(a.currentTime+dt+dur)}catch(e){}}
+function buzz(ms){try{if(HAP)HAP.vibrate({duration:ms});else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+const emOf=()=>{const d=P.draft;return d&&d.em&&d.ex[d.em.e]?d.em:null};
+function emState(){const m=emOf();if(!m)return null;const e=P.draft.ex[m.e],n=e.sets.filter(s=>!s.x).length,el=Date.now()-m.t0;
+ if(el<0)return{m,e,n,pre:1,left:Math.ceil(-el/1000),round:0};const round=Math.floor(el/60000)+1;return{m,e,n,round,left:Math.ceil((60000-el%60000)/1000)%60||60,done:round>n}}
+async function emLock(on){try{if(on){if(navigator.wakeLock&&!EM.wl){EM.wl=await navigator.wakeLock.request('screen');EM.wl.addEventListener('release',()=>{EM.wl=null})}}else if(EM.wl){await EM.wl.release();EM.wl=null}}catch(e){}}
+function emNotify(m,n){if(!LNO)return;try{const at=[];for(let k=1;k<=n;k++)at.push({id:200+k,title:k<n?`Round ${k+1} of ${n}`:'Every-minute block done',body:k<n?'Go! Next set.':'Nice work.',channelId:'rest',schedule:{at:new Date(m.t0+k*60000),allowWhileIdle:true}});
+ at.unshift({id:200,title:`Round 1 of ${n}`,body:'Go!',channelId:'rest',schedule:{at:new Date(m.t0),allowWhileIdle:true}});LNO.schedule({notifications:at}).catch(()=>{})}catch(e){}}
+function emUnnotify(){if(!LNO)return;try{LNO.cancel({notifications:Array.from({length:42},(_,k)=>({id:200+k}))}).catch(()=>{})}catch(e){}}
+function emStart(i){const d=P.draft;if(!d||!d.ex[i])return;audio();stopRest();const e=d.ex[i],n=e.sets.filter(s=>!s.x).length;
+ d.em={e:i,t0:Date.now()+5000};if(!d.started)d.started=Date.now();EM.last=-99;EM.pip=-1;saveP();emLock(true);emNotify(d.em,n);emRun();render()}
+function emStop(msg){const d=P.draft;clearInterval(EM.iv);EM.iv=0;emLock(false);emUnnotify();if(d&&d.em){delete d.em;saveP()}const b=$('#emom');if(b)b.hidden=true;document.body.classList.remove('emming');if(msg)toast(msg);render()}
+function emRun(){clearInterval(EM.iv);EM.iv=setInterval(emTick,200);emTick()}
+function emTick(){const st=emState(),b=$('#emom');if(!st){clearInterval(EM.iv);EM.iv=0;if(b)b.hidden=true;document.body.classList.remove('emming');return}
+ const d=P.draft,sets=st.e.sets.filter(s=>!s.x);let changed=false;
+ /* tick every set whose minute is over (catches up after the phone was locked) */
+ const over=st.pre?0:Math.min(st.n,st.round-1);for(let k=0;k<over;k++)if(!sets[k].done){sets[k].done=true;changed=true}
+ if(!st.pre&&st.round!==EM.last){if(EM.last!==-99||st.round===1){if(st.done){tone(660,.25);tone(880,.25,.3);tone(1320,.5,.6);buzz(600)}else{tone(1320,.45);buzz(350)}}EM.last=st.round}
+ if(!st.done&&st.left<=3&&st.left>=1&&EM.pip!==st.round*10+st.left){EM.pip=st.round*10+st.left;tone(880,.12)}
+ if(b){b.hidden=false;document.body.classList.add('emming');
+  b.querySelector('.emr').textContent=st.pre?'Get ready':st.done?'Done':`Round ${st.round} of ${st.n}`;
+  b.querySelector('.emt').textContent=st.pre?st.left:mmss(st.left);
+  b.querySelector('.emx').textContent=st.pre?`${st.n}×${sets[0]?sets[0].r:''} · first set on the beep`:`${sets[Math.min(st.n,st.round)-1]?sets[Math.min(st.n,st.round)-1].r:''} reps now`}
+ const c=$('#emc');if(c)c.textContent=b?b.querySelector('.emr').textContent+' · '+b.querySelector('.emt').textContent:'';
+ if(changed){saveP();const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render()}
+ if(st.done)emStop(`${st.e.name}: all ${st.n} rounds done`)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&emOf()){emLock(true);emRun()}});
 function beep(){try{const a=RT.ac;if(!a)return;[0,.35].forEach(dt=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,a.currentTime+dt);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dt+.3);o.connect(g).connect(a.destination);o.start(a.currentTime+dt);o.stop(a.currentTime+dt+.3)})}catch(e){}try{if(HAP){HAP.vibrate({duration:300});setTimeout(()=>HAP.vibrate({duration:300}),450)}else if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
 
 /* ---------- actions ---------- */
-async function doFinish(){PV=0;const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
+async function doFinish(){PV=0;if(emOf())emStop();const d=P.draft,pg=PG[P.active];if(!d||!pg)return;const before=clone(P.progs[P.active]),ps=clone(before),msg=[];
  pg.advance(ps,{...d,ex:d.ex.filter(x=>!x.once&&!x.added&&!x.short).map(x=>({...x,sets:x.sets.filter(t=>!t.x),xs:x.sets.filter(t=>t.x)}))},msg);ps.idx++;
  for(const x of d.ex)if(x.sw&&x.orig&&x.sets[0]){const o=+x.orig.w[0]||0,u=+x.sets[0].w||0;if(o>0&&u>0){const r=+(u/o).toFixed(4);P.xr=P.xr||{};P.xr[x.sw+'|'+(x.lift||x.orig.name)]=r;const m=P.swp&&P.swp[P.active];if(!x.once&&m&&m[x.key]&&m[x.key].n===x.sw)m[x.key].r=r}}
  const low=[...new Set(d.ex.filter(e=>!e.acc&&e.tag!=='T3'&&e.sets.some(s=>!s.x&&s.done&&+s.w<(+s.p||0)-1e-9)).map(e=>e.name))];
@@ -1136,7 +1170,8 @@ const ACT={
  kbstep(b){const c=kbCfg();P.kbw=Math.min(c.max,Math.max(c.shell,n2((Math.round((+P.kbw||c.shell)*2)+(+b.dataset.d))/2)));saveP();render()},
  kbinv(b){const c=kbCfg(),p=b.dataset.p;P.kb={...(P.kb||{}),inv:{...c.inv,[p]:Math.max(0,Math.min(9,(+c.inv[p]||0)+(+b.dataset.d)))}};saveP();render()},
  kbreset(){delete P.kb;saveP();render()},
- pgsw(b){const id=b.dataset.id;if(!PG[id]||!P.progs[id]||id===P.active)return;PV=0;stash();P.active=id;saveP();render();scrollTo(0,0)},
+ emgo(b){emStart(+b.dataset.e)},emstop(){emStop('Timer stopped. Sets you finished are ticked.')},
+ pgsw(b){const id=b.dataset.id;if(!PG[id]||!P.progs[id]||id===P.active)return;if(emOf())emStop();PV=0;stash();P.active=id;saveP();render();scrollTo(0,0)},
  pcstep(b){const st=pcStep(),bar=+P.bar||0,cur=+P.pcw||bar;P.pcw=Math.max(bar,n2(bar+(Math.round((cur-bar)/st)+(+b.dataset.d))*st));saveP();render()},
  inv(b){const u=P.unit;P.inv=P.inv||{};P.inv[u]={...defaults().inv[u],...(P.inv[u]||{})};const q=b.dataset.p;P.inv[u][q]=Math.max(0,Math.min(20,(+P.inv[u][q]||0)+(+b.dataset.d)));saveP();render()},
  invReset(){P.inv=P.inv||{};P.inv[P.unit]=defaults().inv[P.unit];saveP();render();toast('Plates reset')},
@@ -1617,6 +1652,7 @@ if(APPP){APPP.addListener('backButton',()=>{if($('#asheet')&&!$('#asheet').hidde
  APPP.addListener('appStateChange',st=>{if(st&&st.isActive){tickRest();if(Date.now()-UPD.t>6*36e5)checkUpdate(false);if(P.hc&&Date.now()-(+P.hcLast||0)>5*60000)hcSync(false);else if(curView()==='prefs')hcRefresh().then(()=>{const c=$('#hccard');if(c)c.outerHTML=hcCard()})}})}
 if(NATIVE&&Date.now()-UPD.t>6*36e5)setTimeout(()=>checkUpdate(false),1500);
 if(HWP)setTimeout(()=>{if(P.hc)hcSync(false);else hcRefresh().then(()=>{if(curView()==='prefs'){const c=$('#hccard');if(c)c.outerHTML=hcCard()}})},900);
+if(emOf())emRun();
 render();setSync('local');tickRest();connect();
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('#hsheet').hidden)ACT.hclose();else if(!$('#xsheet').hidden)ACT.xclose();else if(!$('#rsheet').hidden)ACT.rclose()});
 })();
